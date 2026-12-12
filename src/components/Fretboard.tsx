@@ -8,7 +8,7 @@ import { makeFretX, NECK_END, NO_PICK_W, NUT_W, NUT_X, PICK_W, STRING_GAP, TOP, 
 export type LabelMode = 'finger' | 'note'
 export type StringOrder = 'tab' | 'player'
 
-/** steel and nylon: one recording per note with a little room sound. -dry: closer, drier samples. */
+/** nylon (the default, warm classical) and steel: one recording per note with a little room sound. -dry: closer, drier samples. */
 export type GuitarSound = 'steel' | 'nylon' | 'steel-dry' | 'nylon-dry'
 
 export interface FretboardOptions {

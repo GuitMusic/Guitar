@@ -139,7 +139,8 @@ export function Practice({ song, active }: Props) {
       notation: { rhythmMode: alphaTab.TabRhythmMode.Automatic },
       player: {
         playerMode: alphaTab.PlayerMode.EnabledSynthesizer,
-        soundFont: `${BASE}sounds/guitar.sf3`,
+        // ?v=2: the warmer nylon samples (a new name, so a phone does not keep the old copy)
+        soundFont: `${BASE}sounds/guitar.sf3?v=2`,
         scrollElement: scrollEl.current,
         scrollOffsetY: -100,
       },
@@ -828,11 +829,11 @@ export function Practice({ song, active }: Props) {
           </label>
           <label className="field">
             Guitar sound
-            <select value={view.sound ?? 'steel'} onChange={(e) => setView({ sound: e.target.value as GuitarSound })}>
-              <option value="steel">Steel-string acoustic</option>
-              <option value="nylon">Nylon-string classical</option>
-              <option value="steel-dry">Steel-string, close and dry</option>
+            <select value={view.sound ?? 'nylon'} onChange={(e) => setView({ sound: e.target.value as GuitarSound })}>
+              <option value="nylon">Nylon-string classical, warm</option>
               <option value="nylon-dry">Nylon-string, close and dry</option>
+              <option value="steel">Steel-string acoustic</option>
+              <option value="steel-dry">Steel-string, close and dry</option>
             </select>
           </label>
           <label className="check">
