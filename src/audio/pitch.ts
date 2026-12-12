@@ -91,10 +91,14 @@ export function audioNow(): number {
 }
 
 /**
- * A plucked guitar string, synthesised with the Karplus-Strong method: a burst of noise
+ * A plucked nylon string, synthesised with the Karplus-Strong method: a burst of noise
  * circulating in a delay line one period long, softened a little on every pass, the way a
  * real string loses its high overtones first. The loop is one whole sample long and the
  * playback rate makes up the fraction, so the pitch is exact (it is also a reference tone).
+ *
+ * To sound like a classical guitar played with the flesh of the finger rather than a steel
+ * string or a pick, the noise burst is smoothed several times and has the "pluck point"
+ * comb of a string plucked near the sound hole, so it starts round and dark.
  */
 const plucks = new Map<string, { buffer: AudioBuffer; rate: number }>()
 function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
@@ -108,18 +112,27 @@ function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
   const length = Math.ceil(seconds * sr)
   const buffer = ctx.createBuffer(1, length, sr)
   const out = buffer.getChannelData(0)
-  // Seeded noise, smoothed once so the attack sounds like a finger rather than a pick
   let seed = 1234567 + midi * 7919
   const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1
-  const ring = new Float32Array(n)
-  let prev = 0
-  for (let i = 0; i < n; i++) {
-    const r = rand()
-    ring[i] = (r + prev) / 2
-    prev = r
+  let ring = new Float32Array(n)
+  for (let i = 0; i < n; i++) ring[i] = rand()
+  // A soft fingertip: smooth the burst a few times (more for high notes, whose loop is short)
+  const passes = midi > 64 ? 2 : 3
+  for (let p = 0; p < passes; p++) {
+    const next = new Float32Array(n)
+    for (let i = 0; i < n; i++) next[i] = (ring[(i + n - 1) % n] + 2 * ring[i] + ring[(i + 1) % n]) / 4
+    ring = next
   }
-  // Higher strings ring shorter, as on a guitar
-  const loss = midi > 64 ? 0.994 : 0.997
+  // Plucked about a fifth of the way along the string: that overtone and its multiples go quiet
+  const at = Math.max(1, Math.round(n / 5))
+  const combed = new Float32Array(n)
+  for (let i = 0; i < n; i++) combed[i] = ring[i] - ring[(i + n - at) % n]
+  ring = combed
+  let mean = 0
+  for (let i = 0; i < n; i++) mean += ring[i] / n
+  for (let i = 0; i < n; i++) ring[i] -= mean
+  // Nylon rings a little shorter than steel, and higher notes shorter still
+  const loss = midi > 64 ? 0.993 : 0.996
   let peak = 0
   for (let i = 0; i < length; i++) {
     const k = i % n
@@ -128,10 +141,13 @@ function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
     peak = Math.max(peak, Math.abs(v))
     ring[k] = loss * 0.5 * (v + ring[(k + 1) % n])
   }
-  // Even out loudness between notes, and fade the tail so nothing clicks
+  // Even out loudness between notes, round off the first few milliseconds, and fade the
+  // tail so nothing clicks
+  const attack = Math.min(length, Math.round(sr * 0.004))
   const fade = Math.min(length, Math.round(sr * 0.08))
   for (let i = 0; i < length; i++) {
     out[i] /= peak || 1
+    if (i < attack) out[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / attack)
     if (i > length - fade) out[i] *= (length - i) / fade
   }
   const entry = { buffer, rate: (n - 0.5) / period }
@@ -142,17 +158,30 @@ function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
 /** Plays a plucked guitar note at a time on the audio clock (see audioNow), e.g. for a backing loop. */
 export function playToneAt(midi: number, t: number, seconds = 1.6, volume = 0.5): void {
   const ctx = sharedAudioContext()
+  pluckInto(ctx, ctx.destination, midi, t, seconds, volume)
+}
+
+/** Schedules one plucked note into any audio context (also used to render samples offline). */
+export function pluckInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, t: number, seconds = 1.6, volume = 0.5): void {
   const { buffer, rate } = pluck(ctx, midi, Math.round(seconds * 10) / 10)
   const src = ctx.createBufferSource()
   src.buffer = buffer
   src.playbackRate.value = rate
-  // A gentle low-pass takes the edge off, like a guitar body
+  const f0 = midiToFrequency(midi)
+  // A classical guitar body: highs rolled off early (a nylon string has few of them) ...
   const tone = ctx.createBiquadFilter()
   tone.type = 'lowpass'
-  tone.frequency.value = Math.min(9000, midiToFrequency(midi) * 9)
+  tone.frequency.value = Math.min(3800, Math.max(1400, f0 * 5))
+  tone.Q.value = 0.5
+  // ... and a little extra warmth from the air resonance of the box, around 100 to 250 Hz
+  const body = ctx.createBiquadFilter()
+  body.type = 'peaking'
+  body.frequency.value = 180
+  body.Q.value = 0.8
+  body.gain.value = 3
   const g = ctx.createGain()
-  g.gain.value = volume * 0.9
-  src.connect(tone).connect(g).connect(ctx.destination)
+  g.gain.value = volume * 0.95
+  src.connect(tone).connect(body).connect(g).connect(dest)
   src.start(t)
   src.onended = () => g.disconnect()
 }

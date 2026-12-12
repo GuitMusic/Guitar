@@ -11,7 +11,7 @@ export const PROGRAM: Record<GuitarSound, number> = { steel: 25, nylon: 24, 'ste
  * The sound bank holds only guitars, so every pitched track plays
  * one of them, whatever instrument the file asked for. Returns true if anything changed.
  */
-export function setGuitarSound(score: alphaTab.model.Score, sound: GuitarSound = 'steel'): boolean {
+export function setGuitarSound(score: alphaTab.model.Score, sound: GuitarSound = 'nylon'): boolean {
   let changed = false
   for (const t of score.tracks) {
     if (t.staves.some((st) => st.isPercussion)) continue
