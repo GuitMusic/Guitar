@@ -720,7 +720,16 @@ export function NoteQuiz() {
                           disabled={!open}
                           onClick={() => void begin(l)}
                         >
-                          <span className="level-num">{i + 1}</span>
+                          <span className="level-num" aria-label={open ? undefined : `Level ${i + 1}, locked`}>
+                            {open ? (
+                              i + 1
+                            ) : (
+                              <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                                <rect x="5" y="11" width="14" height="9" rx="2" />
+                                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                              </svg>
+                            )}
+                          </span>
                           <span className="level-title">{l.title}</span>
                           <span className="level-blurb">{open ? l.blurb : 'Earn a star on the level before to open this.'}</span>
                           {isTapMode(l.settings.mode) && <span className="level-badge">No mic</span>}
@@ -780,68 +789,77 @@ export function NoteQuiz() {
                   const { range, naturalsOnly, seconds } = FREE_LEVELS[d]
                   setPrefs({ ...prefs, range, naturalsOnly, seconds })
                 }}
-                detail={freeLevel(prefs) === null ? 'Your own mix of the settings below. Move the slider to pick a ready-made level.' : FREE_LEVELS[freeLevel(prefs)!].detail}
+                detail={freeLevel(prefs) === null ? 'Your own mix of the settings under Customise. Move the slider to pick a ready-made level.' : FREE_LEVELS[freeLevel(prefs)!].detail}
               />
-              <div className="row">
-                <span className="field-label">Strings</span>
-                {[6, 5, 4, 3, 2, 1].map((s) => (
-                  <button key={s} className={prefs.strings.includes(s) ? 'chip active' : 'chip'} onClick={() => toggleString(s)}>
-                    {s} {pitchClassName(tuning.strings[s - 1])}
-                  </button>
-                ))}
-              </div>
-              <div className="row">
-                <label className="field">
-                  Frets
-                  <select value={prefs.range} onChange={(e) => setPrefs({ ...prefs, range: Number(e.target.value) })}>
-                    {RANGES.map((r, i) => (
-                      <option key={r.label} value={i}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  Time per note
-                  <select value={prefs.seconds} onChange={(e) => setPrefs({ ...prefs, seconds: Number(e.target.value) })}>
-                    {[3, 5, 8, 12].map((s) => (
-                      <option key={s} value={s}>
-                        {s} seconds
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="field">
-                  Round
-                  <select value={prefs.roundLength} onChange={(e) => setPrefs({ ...prefs, roundLength: Number(e.target.value) })}>
-                    <option value={20}>20 notes</option>
-                    <option value={40}>40 notes</option>
-                    <option value={0}>Until I stop</option>
-                  </select>
-                </label>
-                <label className="field">
-                  Tuning
-                  <select value={prefs.tuningId} onChange={(e) => setPrefs({ ...prefs, tuningId: e.target.value })}>
-                    {TUNINGS.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="check">
-                  <input type="checkbox" checked={prefs.naturalsOnly} onChange={(e) => setPrefs({ ...prefs, naturalsOnly: e.target.checked })} /> Natural notes only
-                </label>
-                <label className="check">
-                  <input type="checkbox" checked={prefs.sounds} onChange={(e) => setPrefs({ ...prefs, sounds: e.target.checked })} /> Sounds
-                </label>
-              </div>
               <div className="row">
                 <button className="primary" onClick={() => void begin(null)} disabled={available === 0}>
                   Start
                 </button>
                 <span className="hint">Uses your microphone. No capo, and play one note at a time.</span>
               </div>
+              <details className="quiz-custom">
+                <summary>
+                  Customise
+                  <span className="quiz-custom-now">
+                    {prefs.strings.length === 6 ? 'All strings' : `${prefs.strings.length} ${prefs.strings.length === 1 ? 'string' : 'strings'}`} · {RANGES[prefs.range]?.label} ·{' '}
+                    {prefs.seconds} s a note
+                  </span>
+                </summary>
+                <div className="row">
+                  <span className="field-label">Strings</span>
+                  {[6, 5, 4, 3, 2, 1].map((s) => (
+                    <button key={s} className={prefs.strings.includes(s) ? 'chip active' : 'chip'} onClick={() => toggleString(s)}>
+                      {s} {pitchClassName(tuning.strings[s - 1])}
+                    </button>
+                  ))}
+                </div>
+                <div className="row">
+                  <label className="field">
+                    Frets
+                    <select value={prefs.range} onChange={(e) => setPrefs({ ...prefs, range: Number(e.target.value) })}>
+                      {RANGES.map((r, i) => (
+                        <option key={r.label} value={i}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    Time per note
+                    <select value={prefs.seconds} onChange={(e) => setPrefs({ ...prefs, seconds: Number(e.target.value) })}>
+                      {[3, 5, 8, 12].map((s) => (
+                        <option key={s} value={s}>
+                          {s} seconds
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    Round
+                    <select value={prefs.roundLength} onChange={(e) => setPrefs({ ...prefs, roundLength: Number(e.target.value) })}>
+                      <option value={20}>20 notes</option>
+                      <option value={40}>40 notes</option>
+                      <option value={0}>Until I stop</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    Tuning
+                    <select value={prefs.tuningId} onChange={(e) => setPrefs({ ...prefs, tuningId: e.target.value })}>
+                      {TUNINGS.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="check">
+                    <input type="checkbox" checked={prefs.naturalsOnly} onChange={(e) => setPrefs({ ...prefs, naturalsOnly: e.target.checked })} /> Natural notes only
+                  </label>
+                  <label className="check">
+                    <input type="checkbox" checked={prefs.sounds} onChange={(e) => setPrefs({ ...prefs, sounds: e.target.checked })} /> Sounds
+                  </label>
+                </div>
+              </details>
             </div>
           )}
         </>

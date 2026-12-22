@@ -7627,3 +7627,60 @@ main h1:not(.display) {
   color: var(--text);
   border-color: color-mix(in srgb, var(--text) 50%, transparent);
 }
+
+/* Tunings: the guide in three tabs */
+.tn-tabs {
+  display: flex;
+  margin: 20px 0 6px;
+}
+.tn-tabs button {
+  flex: 1 1 0;
+  min-height: 44px;
+  font-weight: 650;
+}
+
+/* Note finder: locked levels stay readable, with a lock where the number goes */
+.level-card.locked,
+.level-card.locked:disabled {
+  opacity: 1;
+  background: transparent;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  box-shadow: none;
+}
+.level-card.locked .level-title {
+  color: var(--text-2);
+}
+.level-card.locked .level-num {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text-2);
+}
+.level-card.locked .level-blurb,
+.level-card.locked .level-badge,
+.level-card.locked .level-foot {
+  opacity: 0.75;
+}
+/* Free practice: the extra settings fold under Customise */
+.quiz-custom {
+  margin-top: 6px;
+  border-top: 1px solid var(--hairline, var(--border));
+  padding-top: 6px;
+}
+.quiz-custom > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+}
+.quiz-custom-now {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.quiz-custom[open] > summary {
+  margin-bottom: 6px;
+}

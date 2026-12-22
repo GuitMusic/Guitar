@@ -62,6 +62,8 @@ export function TuningsPage({ onOpen, onGo }: Props) {
   const [scale, setScale] = useState('all')
   const [tunerOpen, setTunerOpen] = useState(false)
   const [lesson, setLesson] = useState(0)
+  // The page was one long scroll; three tabs keep each part on a screen or two
+  const [tab, setTab] = useState<'learn' | 'chords' | 'songs'>('learn')
   const steps = retuneSteps(guide.strings)
   // string 6 first, as the chord charts list frets
   const openLowFirst = [...guide.strings].reverse()
@@ -142,158 +144,181 @@ export function TuningsPage({ onOpen, onGo }: Props) {
         </ol>
       </section>
 
-      <section className="tn-card">
-        <h2>
-          <span className="tn-num">1</span> Tune your guitar
-        </h2>
-        <ul className="tn-retune">
-          {steps.map((s) => (
-            <li key={s.string} className={s.semitones ? 'changed' : ''}>
-              <span className="tn-retune-string">{ordinal(s.string)} string</span>
-              <span className="tn-retune-notes">
-                {noteName(s.from).replace(/\d/, '')} {s.semitones ? '→' : ''} {s.semitones ? <b>{noteName(s.to).replace(/\d/, '')}</b> : ''}
-              </span>
-              <span className="tn-retune-how">{stepText(s.semitones)}</span>
-              <button className="chip" onClick={() => playTone(s.to, 2)} aria-label={`Play ${noteName(s.to)}`}>
-                ▶ {noteName(s.to)}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="hint">
-          Turn the tuning pegs slowly and check every string twice: lowering some strings lets the neck relax a little, which pulls the
-          others slightly flat. To go back, tune to standard the same way.
-        </p>
-        <button className={tunerOpen ? 'ghost' : 'primary'} onClick={() => setTunerOpen((o) => !o)}>
-          {tunerOpen ? 'Hide the tuner' : `Open the tuner in ${guide.name}`}
-        </button>
-        {tunerOpen && (
-          <div className="tn-tuner">
-            <Tuner key={id} initialTuningId={id} heading={`Tuner: ${guide.name}`} />
-          </div>
-        )}
-      </section>
-
-      <section className="tn-card">
-        <h2>
-          <span className="tn-num">2</span> How it works
-        </h2>
-        <div className="tn-lessons">
-          <div className="tn-lesson-tabs" role="tablist" aria-label="Lessons">
-            {guide.lessons.map((l, i) => (
-              <button key={l.title} role="tab" aria-selected={lesson === i} className={lesson === i ? 'on' : ''} onClick={() => setLesson(i)}>
-                <span className="tn-lesson-n">{i + 1}</span> {l.title}
-              </button>
-            ))}
-          </div>
-          <article className="tn-lesson" role="tabpanel">
-            <h3>{guide.lessons[lesson]?.title}</h3>
-            {guide.lessons[lesson]?.body.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-            <div className="row">
-              <button className="ghost" disabled={lesson === 0} onClick={() => setLesson((l) => l - 1)}>
-                Back
-              </button>
-              <button className="ghost" disabled={lesson >= guide.lessons.length - 1} onClick={() => setLesson((l) => l + 1)}>
-                Next lesson
-              </button>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section className="tn-card">
-        <h2>
-          <span className="tn-num">3</span> Notes on the neck
-        </h2>
-        <div className="row tn-scales">
-          {guide.scales.map((s) => (
-            <button key={s.id} className={s.id === scale ? 'chip active' : 'chip'} onClick={() => setScale(s.id)}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <p className="hint">{scaleView.hint} Tap any spot to hear it.</p>
-        <div className="tn-neck">
-          <NeckScroll frets={NECK_FRETS} leftHanded={view.leftHanded}>
-            <Fretboard
-              notes={lit}
-              ghosts={[]}
-              names={names}
-              tuning={guide.strings}
-              capo={0}
-              maxFret={NECK_FRETS}
-              showPickZone={false}
-              highlightStrings={steps.filter((s) => s.semitones).map((s) => s.string)}
-              onFretClick={(_, __, midi) => playTone(midi, 1.4)}
-              options={{ ...view, labelMode: 'note', showGhosts: false }}
-            />
-          </NeckScroll>
-        </div>
-        <div className="row">
-          <button
-            className="ghost"
-            onClick={() => {
-              presetNoteFinder(id, 'live')
-              onGo('quiz')
-            }}
-          >
-            Find notes live with the mic in {guide.name}
+      <div className="segmented tn-tabs" role="tablist" aria-label="Part of the guide">
+        {(
+          [
+            ['learn', 'Learn it'],
+            ['chords', 'Chords'],
+            ['songs', 'Songs'],
+          ] as const
+        ).map(([t, label]) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
+            {label}
           </button>
-          <button
-            className="ghost"
-            onClick={() => {
-              presetNoteFinder(id, 'free')
-              onGo('quiz')
-            }}
-          >
-            Quiz yourself in {guide.name}
-          </button>
-        </div>
-      </section>
-
-      <section className="tn-card">
-        <h2>
-          <span className="tn-num">4</span> Chord shapes
-        </h2>
-        <p className="hint">
-          Numbers in the dots are fretting fingers: 1 index, 2 middle, 3 ring, 4 little. ○ = open string, × = don’t play it. Charts are
-          drawn {view.leftHanded ? 'for the left hand: low string on the right' : 'for the right hand: low string on the left'}. Tap a chord
-          to hear it.
-        </p>
-        {groups.map((g) => (
-          <div key={g}>
-            <h3 className="tn-group">{g}</h3>
-            <ul className="tn-chords">
-              {guide.chords
-                .filter((c) => c.group === g)
-                .map((c: ChordShape) => (
-                  <li key={c.name}>
-                    <button className="tn-chord" onClick={() => strum(openLowFirst, c.frets)}>
-                      <strong>{c.name}</strong>
-                      <ChordDiagram chord={c} leftHanded={view.leftHanded} />
-                      <small className="tn-chord-frets">{/* same left-to-right order as the string numbers under the box */}
-                      {(view.leftHanded ? [...c.frets].reverse() : c.frets).map((f) => (f === null ? '×' : f)).join(' ')}</small>
-                      {c.tip && <small className="tn-chord-tip">{c.tip}</small>}
-                    </button>
-                  </li>
-                ))}
-            </ul>
-          </div>
         ))}
-      </section>
+      </div>
 
-      <section className="tn-card">
-        <h2>
-          <span className="tn-num">5</span> Practice path
-        </h2>
-        <p className="hint">{guide.practiceTip}</p>
-        <h3 className="tn-group">Exercises</h3>
-        <ol className="tn-pieces">{studies.map((s, i) => piece(s, i))}</ol>
-        <h3 className="tn-group">Songs in {guide.name}</h3>
-        <ul className="tn-pieces">{songs.map((s) => piece(s))}</ul>
-      </section>
+
+      {tab === 'learn' && (
+        <>
+        <section className="tn-card">
+          <h2>
+            <span className="tn-num">1</span> Tune your guitar
+          </h2>
+          <ul className="tn-retune">
+            {steps.map((s) => (
+              <li key={s.string} className={s.semitones ? 'changed' : ''}>
+                <span className="tn-retune-string">{ordinal(s.string)} string</span>
+                <span className="tn-retune-notes">
+                  {noteName(s.from).replace(/\d/, '')} {s.semitones ? '→' : ''} {s.semitones ? <b>{noteName(s.to).replace(/\d/, '')}</b> : ''}
+                </span>
+                <span className="tn-retune-how">{stepText(s.semitones)}</span>
+                <button className="chip" onClick={() => playTone(s.to, 2)} aria-label={`Play ${noteName(s.to)}`}>
+                  ▶ {noteName(s.to)}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="hint">
+            Turn the tuning pegs slowly and check every string twice: lowering some strings lets the neck relax a little, which pulls the
+            others slightly flat. To go back, tune to standard the same way.
+          </p>
+          <button className={tunerOpen ? 'ghost' : 'primary'} onClick={() => setTunerOpen((o) => !o)}>
+            {tunerOpen ? 'Hide the tuner' : `Open the tuner in ${guide.name}`}
+          </button>
+          {tunerOpen && (
+            <div className="tn-tuner">
+              <Tuner key={id} initialTuningId={id} heading={`Tuner: ${guide.name}`} />
+            </div>
+          )}
+        </section>
+
+        <section className="tn-card">
+          <h2>
+            <span className="tn-num">2</span> How it works
+          </h2>
+          <div className="tn-lessons">
+            <div className="tn-lesson-tabs" role="tablist" aria-label="Lessons">
+              {guide.lessons.map((l, i) => (
+                <button key={l.title} role="tab" aria-selected={lesson === i} className={lesson === i ? 'on' : ''} onClick={() => setLesson(i)}>
+                  <span className="tn-lesson-n">{i + 1}</span> {l.title}
+                </button>
+              ))}
+            </div>
+            <article className="tn-lesson" role="tabpanel">
+              <h3>{guide.lessons[lesson]?.title}</h3>
+              {guide.lessons[lesson]?.body.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+              <div className="row">
+                <button className="ghost" disabled={lesson === 0} onClick={() => setLesson((l) => l - 1)}>
+                  Back
+                </button>
+                <button className="ghost" disabled={lesson >= guide.lessons.length - 1} onClick={() => setLesson((l) => l + 1)}>
+                  Next lesson
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section className="tn-card">
+          <h2>
+            <span className="tn-num">3</span> Notes on the neck
+          </h2>
+          <div className="row tn-scales">
+            {guide.scales.map((s) => (
+              <button key={s.id} className={s.id === scale ? 'chip active' : 'chip'} onClick={() => setScale(s.id)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <p className="hint">{scaleView.hint} Tap any spot to hear it.</p>
+          <div className="tn-neck">
+            <NeckScroll frets={NECK_FRETS} leftHanded={view.leftHanded}>
+              <Fretboard
+                notes={lit}
+                ghosts={[]}
+                names={names}
+                tuning={guide.strings}
+                capo={0}
+                maxFret={NECK_FRETS}
+                showPickZone={false}
+                highlightStrings={steps.filter((s) => s.semitones).map((s) => s.string)}
+                onFretClick={(_, __, midi) => playTone(midi, 1.4)}
+                options={{ ...view, labelMode: 'note', showGhosts: false }}
+              />
+            </NeckScroll>
+          </div>
+          <div className="row">
+            <button
+              className="ghost"
+              onClick={() => {
+                presetNoteFinder(id, 'live')
+                onGo('quiz')
+              }}
+            >
+              Find notes live with the mic in {guide.name}
+            </button>
+            <button
+              className="ghost"
+              onClick={() => {
+                presetNoteFinder(id, 'free')
+                onGo('quiz')
+              }}
+            >
+              Quiz yourself in {guide.name}
+            </button>
+          </div>
+        </section>
+        </>
+      )}
+
+      {tab === 'chords' && (
+        <section className="tn-card">
+          <h2>
+            Chord shapes
+          </h2>
+          <p className="hint">
+            Numbers in the dots are fretting fingers: 1 index, 2 middle, 3 ring, 4 little. ○ = open string, × = don’t play it. Charts are
+            drawn {view.leftHanded ? 'for the left hand: low string on the right' : 'for the right hand: low string on the left'}. Tap a chord
+            to hear it.
+          </p>
+          {groups.map((g) => (
+            <div key={g}>
+              <h3 className="tn-group">{g}</h3>
+              <ul className="tn-chords">
+                {guide.chords
+                  .filter((c) => c.group === g)
+                  .map((c: ChordShape) => (
+                    <li key={c.name}>
+                      <button className="tn-chord" onClick={() => strum(openLowFirst, c.frets)}>
+                        <strong>{c.name}</strong>
+                        <ChordDiagram chord={c} leftHanded={view.leftHanded} />
+                        <small className="tn-chord-frets">{/* same left-to-right order as the string numbers under the box */}
+                        {(view.leftHanded ? [...c.frets].reverse() : c.frets).map((f) => (f === null ? '×' : f)).join(' ')}</small>
+                        {c.tip && <small className="tn-chord-tip">{c.tip}</small>}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {tab === 'songs' && (
+        <section className="tn-card">
+          <h2>
+            Practice path
+          </h2>
+          <p className="hint">{guide.practiceTip}</p>
+          <h3 className="tn-group">Exercises</h3>
+          <ol className="tn-pieces">{studies.map((s, i) => piece(s, i))}</ol>
+          <h3 className="tn-group">Songs in {guide.name}</h3>
+          <ul className="tn-pieces">{songs.map((s) => piece(s))}</ul>
+        </section>
+      )}
     </div>
   )
 }
