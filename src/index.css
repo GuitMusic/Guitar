@@ -5758,3 +5758,450 @@ button.chip.active,
     background: color-mix(in srgb, var(--text) 11%, transparent);
   }
 }
+
+/* =====================================================================
+   Round 4: modern refresh. Native-app feel: pages fade in, a lighter tab bar,
+   styled dropdowns, softer depth on cards, a practice calendar on
+   Progress. Colours stay as in Round 3.
+   ===================================================================== */
+
+:root {
+  --hairline: color-mix(in srgb, var(--text) 9%, transparent);
+  --lift: inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+html {
+  scrollbar-color: color-mix(in srgb, var(--text) 18%, transparent) transparent;
+}
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 80%, transparent);
+  outline-offset: 2px;
+}
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+strong,
+.metro-bpm,
+.tuner-note,
+.pb-time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Page changes: the header and tab bar stay put, the page fades up */
+.topbar {
+  view-transition-name: topbar;
+}
+nav.main-nav {
+  view-transition-name: tabbar;
+}
+::view-transition-old(root) {
+  animation: vt-out 0.12s ease both;
+}
+::view-transition-new(root) {
+  animation: vt-in 0.28s var(--ease-out) both;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Dropdowns: a rounded field with a chevron instead of the system box */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--surface-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239d9da9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  color: var(--text);
+  padding: 9px 34px 9px 12px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+select:hover {
+  border-color: color-mix(in srgb, var(--text) 22%, transparent);
+}
+.field {
+  gap: 6px;
+}
+
+/* Cards: a faint top light so they read as raised glass, not flat boxes */
+.tool,
+.tuner-display,
+.level-card,
+.shortcut,
+.stat-tile,
+.streak-card,
+.best-list li,
+.pb,
+.player-bar,
+.song-card {
+  box-shadow: var(--lift);
+}
+
+/* Header: settings shows which hand as a small pill */
+.settings-hand {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--text-2);
+}
+
+/* Phone tab bar: solid (it sits inside the blurred header, so it can't blur the page
+   itself), a hairline and soft shadow on top, and the active icon lifts a little */
+@media (max-width: 700px) {
+  nav.main-nav {
+    background: var(--bg);
+    border-top: 1px solid var(--hairline);
+    box-shadow: 0 -12px 24px -12px rgba(0, 0, 0, 0.5);
+  }
+  nav.main-nav .nav-item .nav-icon {
+    transition: background-color 0.2s ease, transform 0.25s var(--ease-out);
+  }
+  nav.main-nav .nav-item.active .nav-icon {
+    transform: translateY(-1px);
+  }
+  nav.main-nav .nav-item.active span {
+    font-weight: 650;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  nav.main-nav {
+    background: transparent;
+    border-top: none;
+    box-shadow: none;
+  }
+}
+
+/* Tuner: a marked scale, flat to sharp */
+.tuner-display {
+  border-radius: 20px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--text) 4%, transparent), transparent 70%),
+    var(--surface);
+}
+.tuner-display.in-tune {
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--m) 16%, transparent), transparent 70%),
+    var(--surface);
+}
+.tuner-note {
+  font-size: 4rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.tuner-meter {
+  height: 34px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 22%, transparent) 0 1px, transparent 1px 10%) 0 100% / 100% 40% no-repeat,
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 10%, transparent) 0 1px, transparent 1px 2.5%) 0 100% / 100% 22% no-repeat,
+    var(--track);
+  margin-bottom: 6px;
+}
+.tuner-center {
+  width: 2px;
+  margin-left: -1px;
+  background: color-mix(in srgb, var(--m) 80%, transparent);
+}
+.tuner-needle {
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent);
+  transition: left 90ms linear;
+}
+.in-tune .tuner-needle {
+  background: var(--m);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--m) 70%, transparent);
+}
+.tuner-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  opacity: 0.8;
+  margin-bottom: 12px;
+}
+
+/* Progress: streak card with a practice calendar */
+.progress h2 .h2-aside {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-2);
+  margin-left: 8px;
+  letter-spacing: 0;
+}
+.streak-card {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 18px 18px 14px;
+  margin: 8px 0 14px;
+  background:
+    radial-gradient(90% 120% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    var(--surface);
+}
+.streak-card .hint {
+  margin: 10px 0 0;
+  font-size: 0.82rem;
+}
+.streak-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.streak-num,
+.streak-week {
+  display: flex;
+  flex-direction: column;
+}
+.streak-num strong {
+  font-size: 2.6rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.streak-week {
+  text-align: right;
+}
+.streak-week strong {
+  font-size: 1.2rem;
+}
+.streak-num span,
+.streak-week span {
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+.activity-map {
+  --am-gap: 3px;
+  max-width: 520px;
+}
+.am-months,
+.am-grid {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  gap: var(--am-gap);
+}
+.am-months {
+  font-size: 0.68rem;
+  color: var(--text-2);
+  margin-bottom: 4px;
+  height: 1.1em;
+}
+.am-months span {
+  white-space: nowrap;
+}
+.am-col {
+  display: grid;
+  gap: var(--am-gap);
+}
+.am-day {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.am-day.l1 {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.am-day.l2 {
+  background: color-mix(in srgb, var(--accent) 52%, transparent);
+}
+.am-day.l3 {
+  background: color-mix(in srgb, var(--accent) 76%, transparent);
+}
+.am-day.l4 {
+  background: var(--accent);
+}
+.am-day.future {
+  background: transparent;
+}
+.am-day.today {
+  box-shadow: 0 0 0 1.5px var(--text);
+}
+.am-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 0.68rem;
+  color: var(--text-2);
+}
+.am-legend .am-day {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.am-legend span:first-child {
+  margin-right: 4px;
+}
+.am-legend span:last-child {
+  margin-left: 4px;
+}
+@media (min-width: 700px) {
+  .activity-map {
+    --am-gap: 4px;
+  }
+  .streak-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    grid-template-areas: 'head map' 'hint map';
+    column-gap: 32px;
+    align-items: start;
+  }
+  .streak-head {
+    grid-area: head;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .streak-week {
+    text-align: left;
+  }
+  .streak-card .activity-map {
+    grid-area: map;
+  }
+  .streak-card .hint {
+    grid-area: hint;
+  }
+}
+
+/* Progress: training tiles with a meter */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+}
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  min-width: 0;
+}
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  margin-bottom: 8px;
+}
+.stat-tile strong {
+  font-size: 1.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.stat-tile strong small {
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.stat-label {
+  font-size: 0.8rem;
+  color: var(--text-2);
+  line-height: 1.3;
+  flex: 1;
+}
+.stat-meter {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  margin-top: 10px;
+  overflow: hidden;
+}
+.stat-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+  transition: width 0.6s var(--ease-out);
+}
+@media (max-width: 520px) {
+  .stat-tiles {
+    gap: 8px;
+  }
+  .stat-tile {
+    padding: 12px 10px;
+  }
+  .stat-tile strong {
+    font-size: 1.25rem;
+  }
+  .stat-label {
+    font-size: 0.72rem;
+  }
+}
+.best-list li {
+  align-items: center;
+  gap: 8px;
+}
+.best-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.best-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--tone, var(--text-2));
+  background: color-mix(in srgb, var(--tone, var(--text)) 14%, transparent);
+}
+.best-list li:nth-child(1) {
+  --tone: #a78bfa;
+}
+.best-list li:nth-child(2) {
+  --tone: #2dd4bf;
+}
+.best-list li:nth-child(3) {
+  --tone: #7cc4ff;
+}
+.best-list li:nth-child(4) {
+  --tone: #fbbf24;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

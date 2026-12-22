@@ -36,3 +36,8 @@ export function markActive(kind: Activity, today = localDate()): void {
 export function activeDays(): { date: string }[] {
   return Object.keys(read()).map((date) => ({ date }))
 }
+
+/** What was practised on each day outside songs, by date. */
+export function activityByDay(): Record<string, Activity[]> {
+  return read()
+}

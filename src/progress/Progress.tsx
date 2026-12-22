@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { activeDays } from './activity'
+import { activeDays, activityByDay } from './activity'
+import { ActivityMap } from './ActivityMap'
 import { Training } from './Training'
 import { db } from '../library/db'
 import { findSong, type OpenSong } from '../library/songs'
@@ -30,6 +31,11 @@ export function Progress({ onOpen }: Props) {
   const days = minutesByDay(rows, 14)
   const maxMin = Math.max(10, ...days.map((d) => d.minutes))
   const week = days.slice(-7).reduce((s, d) => s + d.minutes, 0)
+  const streakDays = streak([...rows, ...activeDays()])
+  const training = activityByDay()
+  const songMinutes: Record<string, number> = {}
+  for (const r of rows) songMinutes[r.date] = (songMinutes[r.date] ?? 0) + r.seconds / 60
+  for (const d in songMinutes) songMinutes[d] = Math.round(songMinutes[d])
   const open = async (songId: string) => {
     const song = await findSong(songId)
     if (song) onOpen(song)
@@ -38,23 +44,28 @@ export function Progress({ onOpen }: Props) {
   return (
     <div className="progress">
       <h1>Progress</h1>
-      <Training streakDays={streak([...rows, ...activeDays()])} />
+      <section className="streak-card">
+        <div className="streak-head">
+          <div className="streak-num">
+            <strong>{streakDays}</strong>
+            <span>{streakDays === 1 ? 'day in a row' : 'days in a row'}</span>
+          </div>
+          <div className="streak-week">
+            <strong>{week} min</strong>
+            <span>of songs this week</span>
+          </div>
+        </div>
+        <ActivityMap minutes={songMinutes} training={training} />
+        <p className="hint">Songs and training both count. Play something today to keep the run going.</p>
+      </section>
+      <Training />
       {rows.length === 0 ? (
         <p className="empty">No song time yet. Minutes count automatically while a song is playing.</p>
       ) : (
         <>
-          <div className="quiz-stats">
-            <div>
-              <strong>{week} min</strong>
-              <span>played in the last 7 days</span>
-            </div>
-            <div>
-              <strong>{songs.length}</strong>
-              <span>songs practiced</span>
-            </div>
-          </div>
-
-          <h2>Songs: minutes per day, last 2 weeks</h2>
+          <h2>
+            Songs: minutes per day, last 2 weeks <small className="h2-aside">{songs.length} {songs.length === 1 ? 'song' : 'songs'} practiced</small>
+          </h2>
           <div className="day-chart" role="img" aria-label={`Minutes per day: ${days.map((d) => `${d.date} ${d.minutes}`).join(', ')}`}>
             {days.map((d) => (
               <div key={d.date} className="day-col" title={`${d.date}: ${d.minutes} min`}>
