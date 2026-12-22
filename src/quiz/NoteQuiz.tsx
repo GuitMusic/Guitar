@@ -169,6 +169,8 @@ export function NoteQuiz() {
   const [wrongTries, setWrongTries] = useState<number[]>([])
   const [timeLeft, setTimeLeft] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  // A microphone error belongs to the round that failed, not to the next tab
+  const [errorTab, setErrorTab] = useState<string | null>(null)
   const [answerMs, setAnswerMs] = useState<number | null>(null)
   const [tapSpot, setTapSpot] = useState<{ string: number; fret: number } | null>(null)
   const view = useFretboardView()
@@ -328,6 +330,7 @@ export function NoteQuiz() {
     const q = nextQuestion(settingsRef.current, Math.random, statsRef.current.misses, L.current.question)
     if (!q) {
       setError('Pick at least one string and a fret range with notes in it.')
+      setErrorTab(prefs.tab)
       return
     }
     events.current.reset()
@@ -457,6 +460,7 @@ export function NoteQuiz() {
       roundRef.current = null
       setRound(null)
       setError(micErrorMessage(e))
+      setErrorTab(prefs.tab)
     }
   }
 
@@ -834,7 +838,7 @@ export function NoteQuiz() {
         </>
       )}
 
-      {error && <div className="error">{error}</div>}
+      {error && (errorTab === null || errorTab === prefs.tab) && <div className="error">{error}</div>}
 
       {running && round && (
         <div className="quiz-round">
