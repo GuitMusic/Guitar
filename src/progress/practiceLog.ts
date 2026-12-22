@@ -86,9 +86,21 @@ export function minutesByDay(rows: PracticeDay[], n = 14, today = localDate()): 
   return out
 }
 
-/** Days in a row with practice, ending today or yesterday. */
-export function streak(rows: { date: string }[], today = localDate()): number {
-  const days = new Set(rows.map((r) => r.date))
+/** Song time a day needs before it counts toward the streak, so a stray tap on Play doesn't. */
+export const MIN_DAY_SECONDS = 30
+
+/**
+ * Days in a row with practice, ending today or yesterday. Rows with `seconds` are song time and
+ * count once the day adds up to MIN_DAY_SECONDS; rows without are training days and always count.
+ */
+export function streak(rows: { date: string; seconds?: number }[], today = localDate()): number {
+  const songTime = new Map<string, number>()
+  const days = new Set<string>()
+  for (const r of rows) {
+    if (r.seconds === undefined) days.add(r.date)
+    else songTime.set(r.date, (songTime.get(r.date) ?? 0) + r.seconds)
+  }
+  for (const [date, seconds] of songTime) if (seconds >= MIN_DAY_SECONDS) days.add(date)
   let d = Date.parse(today)
   if (!days.has(today)) d -= 864e5
   let count = 0

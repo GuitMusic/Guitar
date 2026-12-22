@@ -12,6 +12,7 @@ interface Props {
 
 function formatMinutes(seconds: number): string {
   const m = Math.round(seconds / 60)
+  if (m === 0 && seconds > 0) return 'under 1 min'
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`
 }
 

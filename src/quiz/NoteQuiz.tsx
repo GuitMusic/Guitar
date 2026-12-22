@@ -171,6 +171,13 @@ export function NoteQuiz() {
   const [error, setError] = useState<string | null>(null)
   // A microphone error belongs to the round that failed, not to the next tab
   const [errorTab, setErrorTab] = useState<string | null>(null)
+  // The error sits under the tab's content, often far below the level or button that was tapped
+  const errorEl = useRef<HTMLDivElement>(null)
+  /** Starts the round that failed to get the microphone again. */
+  const [retry, setRetry] = useState<(() => void) | null>(null)
+  useEffect(() => {
+    if (error) errorEl.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [error])
   const [answerMs, setAnswerMs] = useState<number | null>(null)
   const [tapSpot, setTapSpot] = useState<{ string: number; fret: number } | null>(null)
   const view = useFretboardView()
@@ -363,7 +370,7 @@ export function NoteQuiz() {
       for (let i = 1; i <= seconds; i++) later(() => setTimeLeft(seconds - i), i * 1000)
       later(() => finish(false), seconds * 1000)
     }, delay)
-  }, [finish])
+  }, [finish, prefs.tab])
 
   useEffect(() => {
     askRef.current = ask
@@ -420,6 +427,7 @@ export function NoteQuiz() {
 
   const begin = async (level: Level | null, custom?: Custom) => {
     setError(null)
+    setRetry(null)
     const r: Round = { level, custom, total: level || custom ? ROUND : prefs.roundLength, results: [], streak: 0, best: 0 }
     roundRef.current = r
     setRound(r)
@@ -459,6 +467,7 @@ export function NoteQuiz() {
     } catch (e) {
       roundRef.current = null
       setRound(null)
+      setRetry(() => () => void begin(level, custom))
       setError(micErrorMessage(e))
       setErrorTab(prefs.tab)
     }
@@ -838,7 +847,16 @@ export function NoteQuiz() {
         </>
       )}
 
-      {error && (errorTab === null || errorTab === prefs.tab) && <div className="error">{error}</div>}
+      {error && (errorTab === null || errorTab === prefs.tab) && (
+        <div ref={errorEl} className="error" role="alert">
+          {error}
+          {retry && (
+            <button className="error-retry" onClick={retry}>
+              Try again
+            </button>
+          )}
+        </div>
+      )}
 
       {running && round && (
         <div className="quiz-round">
