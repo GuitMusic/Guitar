@@ -49,4 +49,12 @@ describe('practice log', () => {
     expect(streak(rows, '2026-11-01')).toBe(2)
     expect(streak(rows, '2026-11-02')).toBe(0)
   })
+
+  it('does not count a day with only a few seconds of song time', () => {
+    const short = [...rows, { ...row('blackbird', '2026-11-01', 0), seconds: 12 }]
+    expect(streak(short, '2026-11-01')).toBe(2)
+    const enough = [...rows, { ...row('blackbird', '2026-11-01', 0), seconds: 20 }, { ...row('landslide', '2026-11-01', 0), seconds: 15 }]
+    expect(streak(enough, '2026-11-01')).toBe(3)
+    expect(streak([...short, { date: '2026-11-01' }], '2026-11-01')).toBe(3)
+  })
 })

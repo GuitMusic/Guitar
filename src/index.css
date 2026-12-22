@@ -7292,3 +7292,395 @@ main h1:not(.display) {
   width: auto;
   max-width: none;
 }
+
+/* Review fixes, 2026-12-23 */
+.progress-table td:not(:first-child) {
+  white-space: nowrap;
+}
+.error .error-retry {
+  display: block;
+  margin-top: 10px;
+}
+
+/* Phone player: Speed, Loop, Metronome and Listen as four tiles in one row, nothing scrolls */
+.pb-short {
+  display: none;
+}
+@media (max-width: 700px) {
+  .player-bar .pb-group {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding-right: 0;
+  }
+  .player-bar .pb-group > .pb-pill,
+  .player-bar .pb-group > .pb-menu {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+  }
+  .player-bar .pb-group > .pb-pill.on {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  }
+  .player-bar .pb-group > * > .pb-pill-main,
+  .player-bar .pb-group > .pb-menu > .pb-pill-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 60px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 2px;
+    border-radius: var(--r-md);
+    background: transparent;
+    font-size: clamp(0.64rem, 3vw, 0.72rem);
+    font-weight: 600;
+    line-height: 1.15;
+  }
+  .player-bar .pb-group .pb-pill-label {
+    white-space: normal;
+    text-align: center;
+  }
+  .player-bar .pb-group .pb-long {
+    display: none;
+  }
+  .player-bar .pb-group .pb-short {
+    display: inline;
+  }
+  /* The options arrow becomes a corner button on its tile */
+  .player-bar .pb-group > .pb-pill > .pb-menu {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  .player-bar .pb-group > .pb-pill > .pb-menu > .pb-menu-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 0 var(--r-md) 0 12px;
+  }
+  .player-bar .pb-group > .pb-pill > .pb-menu > .pb-menu-btn .pb-icon {
+    width: 13px;
+    height: 13px;
+  }
+  .player-bar .pb-group .pb-beats {
+    margin: 0;
+  }
+}
+
+/* View options: a button that opens a sheet (bottom sheet on phones, card on wider screens) */
+.view-options {
+  margin: 10px 0 14px;
+}
+.view-sheet-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline, var(--border));
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+}
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.55);
+  animation: sheet-fade 0.2s ease-out;
+}
+.sheet {
+  width: min(480px, 100%);
+  max-height: min(86vh, 760px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg, 24px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  padding: 6px 20px 20px;
+  outline: none;
+  animation: sheet-pop 0.24s var(--ease-out, ease-out);
+}
+.sheet-grip {
+  display: none;
+}
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 -20px;
+  padding: 12px 20px 10px;
+  background: var(--surface);
+}
+.sheet-head h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.sheet-done {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+}
+.sheet-section {
+  margin: 16px 0 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.sheet-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline, var(--border));
+}
+.sheet-label {
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+.sheet-row .segmented {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.sheet-row .segmented button {
+  flex: 1 1 0;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.sheet-switch {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  cursor: pointer;
+  position: relative;
+}
+.sheet-switch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sheet-switch-text small {
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+.sheet-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.switch-track {
+  flex: none;
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 18%, var(--surface-2));
+  transition: background 0.2s;
+}
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s var(--ease-out, ease-out);
+}
+.sheet-switch input:checked + .switch-track {
+  background: var(--accent);
+}
+.sheet-switch input:checked + .switch-track::after {
+  transform: translateX(20px);
+}
+.sheet-switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (max-width: 700px) {
+  .sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sheet {
+    width: 100%;
+    max-height: 88vh;
+    border-radius: 26px 26px 0 0;
+    border-bottom: none;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    animation: sheet-up 0.28s var(--ease-out, ease-out);
+  }
+  .sheet-grip {
+    display: block;
+    width: 40px;
+    height: 5px;
+    margin: 6px auto 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text) 25%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-backdrop {
+    animation: none;
+  }
+}
+.sheet-row .segmented.segmented-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 20px;
+}
+
+/* Touch screens: every control at least 44 px, so it is easy to hit with a finger */
+@media (pointer: coarse), (max-width: 700px) {
+  .hand-panel-views button {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+  .legend-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+  }
+  .difficulty-stops button {
+    min-height: 44px;
+  }
+  .pb-pill > .pb-menu > .pb-menu-btn {
+    min-width: 40px;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .player-bar .pb-group > .pb-pill > .pb-menu > .pb-menu-btn {
+    min-width: 38px;
+    min-height: 38px;
+  }
+  label.check input[type='checkbox'],
+  label.check input[type='radio'] {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  label.check {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+/* Home: the + tile at the start of Your songs */
+.tile-add-art {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-md, 18px);
+  border: 1.5px dashed color-mix(in srgb, var(--text) 28%, transparent);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text-2);
+  transition: color 0.2s, border-color 0.2s;
+}
+.tile-add .tile-main:hover .tile-add-art {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 50%, transparent);
+}
+
+/* Tunings: the guide in three tabs */
+.tn-tabs {
+  display: flex;
+  margin: 20px 0 6px;
+}
+.tn-tabs button {
+  flex: 1 1 0;
+  min-height: 44px;
+  font-weight: 650;
+}
+
+/* Note finder: locked levels stay readable, with a lock where the number goes */
+.level-card.locked,
+.level-card.locked:disabled {
+  opacity: 1;
+  background: transparent;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  box-shadow: none;
+}
+.level-card.locked .level-title {
+  color: var(--text-2);
+}
+.level-card.locked .level-num {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text-2);
+}
+.level-card.locked .level-blurb,
+.level-card.locked .level-badge,
+.level-card.locked .level-foot {
+  opacity: 0.75;
+}
+/* Free practice: the extra settings fold under Customise */
+.quiz-custom {
+  margin-top: 6px;
+  border-top: 1px solid var(--hairline, var(--border));
+  padding-top: 6px;
+}
+.quiz-custom > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+}
+.quiz-custom-now {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.quiz-custom[open] > summary {
+  margin-bottom: 6px;
+}

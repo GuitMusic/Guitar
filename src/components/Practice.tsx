@@ -8,7 +8,7 @@ import type { FingeringOverride, FretNote } from '../music/types'
 import { loadSettings, newId, saveSettings, type SongSettings } from '../library/db'
 import type { OpenSong } from '../library/songs'
 import { beatToFretNotes, nextSoundingBeat } from '../player/alphaTabAdapter'
-import { Fretboard, type FretboardOptions, OpenStrings, openStringX } from './Fretboard'
+import { Fretboard, OpenStrings, openStringX } from './Fretboard'
 import { playTone } from '../audio/pitch'
 import { registerAudioContext, resumeAudio, useAudioBlocked } from '../audio/unlock'
 import { FingerEditor } from './FingerEditor'
@@ -24,6 +24,7 @@ import { SongComplete } from './SongComplete'
 import { useTheme } from './theme'
 import { formatTime, setGuitarSound, useMediaQuery } from './practiceHelpers'
 import { NeckScroll } from './NeckScroll'
+import { Choice, Switch, ViewSheet } from './ViewSheet'
 
 type Beat = alphaTab.model.Beat
 
@@ -669,7 +670,7 @@ export function Practice({ song, active }: Props) {
             trigger={
               <>
                 <Icon name="speed" />
-                <span className="pb-pill-label">Speed {Math.round(speed * 100)}%</span>
+                <span className="pb-pill-label"><span className="pb-long">Speed </span>{Math.round(speed * 100)}%</span>
               </>
             }
           >
@@ -697,7 +698,17 @@ export function Practice({ song, active }: Props) {
           <TogglePill
             on={loop.on}
             icon="loop"
-            label={!loop.on ? 'Loop' : loop.start === loop.end ? `Loop bar ${loop.start}` : `Loop bars ${loop.start}–${loop.end}`}
+            label={
+              !loop.on ? (
+                'Loop'
+              ) : (
+                <>
+                  <span className="pb-long">Loop b</span>
+                  <span className="pb-short">B</span>
+                  {loop.start === loop.end ? `ar ${loop.start}` : `ars ${loop.start}–${loop.end}`}
+                </>
+              )
+            }
             title="Repeat these bars (L). Drag across the progress line to pick bars."
             onToggle={() => setLoop({ ...loop, on: !loop.on })}
             menuLabel="Choose the bars to loop"
@@ -831,60 +842,46 @@ export function Practice({ song, active }: Props) {
         </div>
       )}
 
-      <details className="view-options">
-        <summary>View options</summary>
-        <div className="view-options-body">
-          <label className="field">
-            Dots show
-            <select value={view.labelMode} onChange={(e) => setView({ ...view, labelMode: e.target.value as FretboardOptions['labelMode'] })}>
-              <option value="finger">Finger numbers</option>
-              <option value="note">Note names</option>
-            </select>
-          </label>
-          <label className="field">
-            Strings
-            <select value={view.stringOrder} onChange={(e) => setView({ ...view, stringOrder: e.target.value as FretboardOptions['stringOrder'] })}>
-              <option value="player">Low E on top (looking down at your guitar)</option>
-              <option value="tab">High e on top (like tab)</option>
-            </select>
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={view.leftHanded} onChange={(e) => setView({ ...view, leftHanded: e.target.checked })} /> Left-handed
-          </label>
-          <label className="field">
-            Fretboard
-            <select value={view.zoom ?? 'song'} onChange={(e) => setView({ zoom: e.target.value as 'song' | 'neck' })}>
-              <option value="song">Zoom to the frets this song uses</option>
-              <option value="neck">Show the first 15 frets</option>
-            </select>
-          </label>
-          <label className="field">
-            Guitar sound
-            <select value={view.sound ?? 'nylon'} onChange={(e) => setView({ sound: e.target.value as GuitarSound })}>
-              <option value="nylon">Nylon-string classical, warm</option>
-              <option value="nylon-dry">Nylon-string, close and dry</option>
-              <option value="steel">Steel-string acoustic</option>
-              <option value="steel-dry">Steel-string, close and dry</option>
-            </select>
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={view.hand3d !== false} onChange={(e) => setView({ hand3d: e.target.checked })} /> Show the 3D hand
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={view.showShape !== false} onChange={(e) => setView({ showShape: e.target.checked })} /> Show the hand shape for the bar
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={view.showGhosts} onChange={(e) => setView({ ...view, showGhosts: e.target.checked })} /> Show next notes
-          </label>
-          <label className="field">
-            Notation
-            <select value={staveProfile} onChange={(e) => setStaveProfile(e.target.value as 'tab' | 'both')}>
-              <option value="both">Standard notation and tab</option>
-              <option value="tab">Tab only</option>
-            </select>
-          </label>
-        </div>
-      </details>
+      <div className="view-options">
+        <ViewSheet title="View options">
+          <h3 className="sheet-section">Fretboard</h3>
+          <Choice
+            label="Dots show"
+            value={view.labelMode}
+            options={[['finger', 'Finger numbers'], ['note', 'Note names']] as const}
+            onChange={(labelMode) => setView({ labelMode })}
+          />
+          <Choice
+            label="Strings"
+            value={view.stringOrder}
+            options={[['player', 'Low E on top'], ['tab', 'High e on top']] as const}
+            onChange={(stringOrder) => setView({ stringOrder })}
+          />
+          <Choice
+            label="Frets"
+            value={view.zoom ?? 'song'}
+            options={[['song', 'Just this song’s'], ['neck', 'First 15']] as const}
+            onChange={(zoom) => setView({ zoom })}
+          />
+          <Switch label="Left-handed" checked={view.leftHanded} onChange={(leftHanded) => setView({ leftHanded })} />
+          <Switch label="Hand shape for the bar" hint="The bar’s other notes, faded" checked={view.showShape !== false} onChange={(showShape) => setView({ showShape })} />
+          <Switch label="Next notes" hint="A ring where the next note goes" checked={view.showGhosts} onChange={(showGhosts) => setView({ showGhosts })} />
+          <Switch label="3D hand" checked={view.hand3d !== false} onChange={(hand3d) => setView({ hand3d })} />
+          <h3 className="sheet-section">Sound and score</h3>
+          <Choice
+            label="Guitar sound"
+            value={view.sound ?? 'nylon'}
+            options={[['nylon', 'Nylon'], ['nylon-dry', 'Nylon, dry'], ['steel', 'Steel'], ['steel-dry', 'Steel, dry']] as const}
+            onChange={(sound) => setView({ sound: sound as GuitarSound })}
+          />
+          <Choice
+            label="Notation"
+            value={staveProfile}
+            options={[['both', 'Notes and tab'], ['tab', 'Tab only']] as const}
+            onChange={(v) => setStaveProfile(v)}
+          />
+        </ViewSheet>
+      </div>
 
       {error && <div className="error">This file could not be opened: {error}</div>}
 
