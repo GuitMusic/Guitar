@@ -1,12 +1,15 @@
 import { Icon, type IconName } from './icons'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ACCEPTED_FILES, songFromAsciiTab, songFromFile } from '../import/importFile'
 import { db } from '../library/db'
 import { BUILT_IN_SONGS, findSong, toOpenSong, type OpenSong } from '../library/songs'
 import { localDate, minutesByDay, needsRevisit, streak, summarize, type SongProgress } from '../progress/practiceLog'
 import { activeDays } from '../progress/activity'
 import { COLLECTIONS, collectionOf, groupTunes, type Collection, type Tune } from '../library/collections'
+import { coverHue, SongCover } from './SongCover'
+
+export { SongCover }
 
 export type ShortcutPage = 'tunings' | 'quiz' | 'theory' | 'tools' | 'progress'
 
@@ -28,12 +31,6 @@ const TUNING_NAMES = { dadgad: 'DADGAD', 'open-d': 'Open D' } as const
 /** The song to suggest when nothing has been played yet. */
 // Pitched at an intermediate fingerstyle player, who already knows the beginner pieces
 const FIRST_SONG = 'song-spanish-romance'
-
-function hash(s: string): number {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
-  return h >>> 0
-}
 
 function greeting(): string {
   const h = new Date().getHours()
@@ -61,48 +58,6 @@ function songFacts(song: OpenSong): string[] {
   return [tempo && `${tempo} BPM`, ts].filter((x): x is string => !!x)
 }
 
-/**
- * Generated cover art: a slice of fretboard in the song's own colour, with a few glowing
- * finger dots. Every song gets a different, stable picture from its id.
- */
-export function SongCover({ id, big = false, dots: showDots = true }: { id: string; big?: boolean; dots?: boolean }) {
-  const h = hash(id)
-  const hue = h % 360
-  const hue2 = (hue + 40 + ((h >>> 9) % 60)) % 360
-  const dots = Array.from({ length: 3 + ((h >>> 4) % 3) }, (_, i) => {
-    const r = hash(`${id}:${i}`)
-    return { x: (big ? 170 : 70) + (r % (big ? 120 : 190)), s: big ? 2 + ((r >>> 8) % 4) : (r >>> 8) % 6, f: (r >>> 16) % 4 }
-  })
-  const gid = `g-${id}`
-  return (
-    <svg className={big ? 'cover cover-big' : 'cover'} viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={`hsl(${hue} 70% 34%)`} />
-          <stop offset="1" stopColor={`hsl(${hue2} 75% 14%)`} />
-        </linearGradient>
-        <radialGradient id={`${gid}-glow`} cx="0.75" cy="0.2" r="0.8">
-          <stop offset="0" stopColor={`hsl(${hue} 90% 70% / 0.45)`} />
-          <stop offset="1" stopColor="transparent" />
-        </radialGradient>
-      </defs>
-      <rect width="320" height="180" fill={`url(#${gid})`} />
-      <rect width="320" height="180" fill={`url(#${gid}-glow)`} />
-      <g transform="rotate(-12 160 90)" opacity="0.9">
-        {[0, 1, 2, 3, 4, 5].map((s) => (
-          <line key={s} x1="-40" x2="360" y1={50 + s * 17} y2={50 + s * 17} stroke="rgba(255,255,255,0.45)" strokeWidth={0.6 + s * 0.35} />
-        ))}
-        {[40, 110, 172, 226, 274, 316].map((x) => (
-          <line key={x} x1={x} x2={x} y1="40" y2="145" stroke="rgba(255,255,255,0.16)" strokeWidth="2" />
-        ))}
-        {showDots && dots.map((d, i) => (
-          <circle key={i} cx={d.x} cy={50 + d.s * 17} r="8" className={`cover-dot cover-dot-${d.f + 1}`} />
-        ))}
-      </g>
-    </svg>
-  )
-}
-
 function SongTile({
   song,
   p,
@@ -121,31 +76,28 @@ function SongTile({
 }) {
   const facts = songFacts(song)
   const pct = p ? Math.min(100, Math.round(p.topSpeed * 100)) : 0
+  const sub = [song.level ? LEVELS[song.level] : song.format === 'tex' ? 'Text tab' : 'Imported score', ...facts]
   return (
     <li className="tile">
-      <button className="tile-main" onClick={onOpen}>
+      <button className="tile-main" onClick={onOpen} title={song.description}>
         <div className="tile-art">
-          <SongCover id={song.id} />
-          {song.level && <span className={`level level-${song.level}`}>{LEVELS[song.level]}</span>}
+          <SongCover song={song} square />
           {song.tuning && <span className="tile-tuning">{TUNING_NAMES[song.tuning]}</span>}
           <span className="tile-play" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
           </span>
+          {p && (
+            <span className="tile-meter" title={`Played up to ${pct}% speed`}>
+              <i style={{ width: `${pct}%` }} />
+            </span>
+          )}
         </div>
         <strong className="tile-title">{song.title}</strong>
-        <span className="tile-sub">{song.description ?? (song.format === 'tex' ? 'Text tab' : 'Imported score')}</span>
-        <span className="tile-facts">
-          {song.level && <span className={`tile-level level-${song.level}`}>{LEVELS[song.level]}</span>}
-          {facts.map((f) => (
-            <span key={f}>{f}</span>
-          ))}
-          {p && <span className="tile-played">{Math.max(1, Math.round(p.totalSeconds / 60))} min played</span>}
+        <span className="tile-sub">
+          {song.level && <i className={`lvl-dot lvl-${song.level}`} aria-hidden="true" />}
+          {sub.join(' · ')}
         </span>
-        {p && (
-          <span className="tile-meter" title={`Played up to ${pct}% speed`}>
-            <i style={{ width: `${pct}%` }} />
-          </span>
-        )}
+        {p && <span className="tile-played">{Math.max(1, Math.round(p.totalSeconds / 60))} min played</span>}
       </button>
       {versions && versions.length > 0 && (
         <div className="tile-versions">
@@ -336,13 +288,15 @@ export function Library({ onOpen, onGo }: Props) {
     .slice(0, 12)
 
   const featuredId = last?.songId ?? FIRST_SONG
-  const featured = BUILT_IN_SONGS.find((s) => s.id === featuredId)
-  const featuredTitle = last?.title ?? featured?.title ?? ''
-  const featuredFacts = featured ? songFacts(featured) : []
+  const featuredSong: OpenSong | undefined =
+    all.find((s) => s.id === featuredId) ?? (last ? { id: featuredId, title: last.title, format: 'tex', data: '', builtIn: false } : undefined)
+  const featuredTitle = last?.title ?? featuredSong?.title ?? ''
+  const featuredFacts = featuredSong ? songFacts(featuredSong) : []
 
   return (
     <div
       className={`home${dragging ? ' dragging' : ''}`}
+      style={featuredSong ? ({ '--hue': coverHue(featuredSong) } as CSSProperties) : undefined}
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -364,39 +318,42 @@ export function Library({ onOpen, onGo }: Props) {
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
               <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.8 1.2 2.8 2.3 3C10 9 11 5 12 2z" fill="currentColor" />
             </svg>
-            {days} day{days === 1 ? '' : 's'}
+            <b>{days}</b> day{days === 1 ? '' : 's'}
           </span>
           <span className="stat-pill" title="Minutes played in the last 7 days">
-            {week} min this week
+            <b>{week}</b> min this week
           </span>
         </div>
       </header>
 
-      {featured || last ? (
+      {featuredSong && (
         <button className="hero" onClick={() => void openById(featuredId)}>
-          <SongCover id={featuredId} big />
-          <div className="hero-shade" />
-          <div className="hero-body">
+          <span className="hero-glow" aria-hidden="true" />
+          <span className="hero-art">
+            <SongCover song={featuredSong} square />
+          </span>
+          <span className="hero-body">
             <span className="eyebrow">{last ? 'Pick up where you left off' : 'A classic to start with'}</span>
             <strong className="hero-title">{featuredTitle}</strong>
             <span className="hero-sub">
               {last
                 ? `${Math.max(1, Math.round(last.totalSeconds / 60))} min played · up to ${Math.round(last.topSpeed * 100)}% speed${last.bestAccuracy !== undefined ? ` · best ${Math.round(last.bestAccuracy * 100)}%` : ''}`
-                : (featured?.description ?? '')}
+                : (featuredSong.description ?? '')}
             </span>
-            {featuredFacts.length > 0 && (
-              <span className="tile-facts">
-                {featuredFacts.map((f) => (
-                  <span key={f}>{f}</span>
-                ))}
+            <span className="hero-foot">
+              <span className="hero-cta">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+                {last ? 'Continue' : 'Start playing'}
               </span>
-            )}
-          </div>
-          <span className="hero-play" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+              {featuredFacts.map((f) => (
+                <span key={f} className="hero-fact">
+                  {f}
+                </span>
+              ))}
+            </span>
           </span>
         </button>
-      ) : null}
+      )}
 
       {due.length > 0 && (
         <div className="revisit">
@@ -424,6 +381,11 @@ export function Library({ onOpen, onGo }: Props) {
       </div>
 
       <section className={`import-card${mine.length ? ' compact' : ''}`}>
+        <span className="import-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+          </svg>
+        </span>
         <div className="import-text">
           <h2>{mine.length ? 'Add more of your songs' : 'Bring your own songs'}</h2>
           <p>

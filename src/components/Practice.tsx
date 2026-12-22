@@ -1,6 +1,6 @@
 import * as alphaTab from '@coderline/alphatab'
 import { RetuneHint } from '../tunings/RetuneHint'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { applyFingering } from '../music/fingering'
 import { fingerSong } from '../music/songFingering'
 import { noteName } from '../music/notes'
@@ -19,7 +19,7 @@ import { usePracticeCheck, type CheckMode } from '../check/usePracticeCheck'
 import { logPractice } from '../progress/practiceLog'
 import type { FretMark, GuitarSound } from './Fretboard'
 import { getView, setView, useFretboardView } from './fretboardView'
-import { SongCover } from './Library'
+import { coverHue, SongCover } from './SongCover'
 import { SongComplete } from './SongComplete'
 import { useTheme } from './theme'
 import { formatTime, setGuitarSound, useMediaQuery } from './practiceHelpers'
@@ -523,10 +523,10 @@ export function Practice({ song, active }: Props) {
   }
 
   return (
-    <div className="practice">
+    <div className="practice" style={{ '--hue': coverHue(song) } as CSSProperties}>
       <div className="song-head">
         <div className="song-head-art" aria-hidden="true">
-          <SongCover id={song.id} dots={false} />
+          <SongCover song={song} square dots={false} />
         </div>
         <div className="song-head-text">
           <p className="eyebrow">{song.kind === 'study' ? 'Fingerstyle study' : song.builtIn ? 'Free song' : 'Your song'}</p>
@@ -619,7 +619,7 @@ export function Practice({ song, active }: Props) {
           </button>
         )}
         {!ready && <span className="pb-loading">{loadingSound > 0 && loadingSound < 100 ? `Loading sound ${loadingSound}%` : 'Loading…'}</span>}
-        <span className="time">{formatTime(time.current)}</span>
+        <span className="time time-now">{formatTime(time.current)}</span>
         <ProgressLine
           barTicks={barTicks}
           tick={time.tick}
@@ -630,7 +630,7 @@ export function Practice({ song, active }: Props) {
           }}
           onLoopBars={(start, end) => setLoop({ on: true, start, end })}
         />
-        <span className="time">{formatTime(time.end)}</span>
+        <span className="time time-end">{formatTime(time.end)}</span>
 
         <div className="pb-group">
           <Menu
