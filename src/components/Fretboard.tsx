@@ -50,6 +50,8 @@ interface Props {
   /** Fixed number of frets to draw instead of fitting the notes. */
   maxFret?: number
   showPickZone?: boolean
+  /** Without the picking-hand zone, show each note's picking finger (p i m a) as a small badge on its dot. */
+  pickBadges?: boolean
   /** Rings that show whether notes were played right. */
   marks?: FretMark[]
   /** Other fretted notes in the current bar, so the whole hand shape is visible. */
@@ -84,7 +86,7 @@ function NoteText({ x, y, midi, size }: { x: number; y: number; midi: number; si
 
 const SINGLE_INLAYS = [3, 5, 7, 9, 15, 17, 19, 21]
 
-export function Fretboard({ notes, ghosts, tuning, capo, options, onNoteClick, onFretClick, highlightStrings = [], maxFret, showPickZone = true, marks = [], shape = [], handPosition = null, names = [] }: Props) {
+export function Fretboard({ notes, ghosts, tuning, capo, options, onNoteClick, onFretClick, highlightStrings = [], maxFret, showPickZone = true, pickBadges = false, marks = [], shape = [], handPosition = null, names = [] }: Props) {
   // Unique ids for the SVG gradients, in case two fretboards share a page
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   // Colour dots by note name, but only where the dot already shows that name:
@@ -458,6 +460,22 @@ export function Fretboard({ notes, ghosts, tuning, capo, options, onNoteClick, o
         )
       })}
 
+      {!showPickZone && pickBadges && notes
+        .filter((n) => !n.isTieContinuation && !n.isHeld && !n.isDead && n.rh)
+        .map((n) => {
+          // Above the dot, on the side away from the nut
+          const x = X(noteX(n) + NOTE_R * 0.85)
+          const y = Y(n.string) - NOTE_R * 0.85
+          return (
+            <g key={`pb-${n.key}`} className={`fb-pick fb-pick-badge fb-pick-${n.rh}${n.rhInferred ? ' fb-suggested' : ''}`} aria-hidden="true">
+              <circle cx={x} cy={y} r="10" />
+              <text x={x} y={y + 4} textAnchor="middle">
+                {n.rh}
+              </text>
+            </g>
+          )
+        })}
+
       {showPickZone && notes
         .filter((n) => !n.isTieContinuation && !n.isHeld)
         .map((n) => {
@@ -483,4 +501,58 @@ export function Fretboard({ notes, ghosts, tuning, capo, options, onNoteClick, o
         })}
     </svg>
   )
+}
+
+/** Width of the open-string strip, in the same units as the fretboard drawing. */
+const STRIP_W = 52
+
+/**
+ * The strings' names and any open strings being played, drawn at the same scale as the
+ * fretboard. A zoomed neck pins it to its nut-side edge while the nut is scrolled out of view,
+ * so open strings never go missing.
+ */
+export function OpenStrings({ notes, tuning, capo, options }: Pick<Props, 'notes' | 'tuning' | 'capo' | 'options'>) {
+  const noteColors = useNoteColors()
+  const stringCount = tuning.length
+  const H = TOP + (stringCount - 1) * STRING_GAP + 58
+  const Y = (string: number) => TOP + (options.stringOrder === 'tab' ? string - 1 : stringCount - string) * STRING_GAP
+  const open = notes.filter((n) => n.tabFret === 0 && !n.isDead)
+  const x = STRIP_W / 2
+  const r = NOTE_R - 3
+  return (
+    <svg className="fretboard fb-open-strip" viewBox={`0 0 ${STRIP_W} ${H}`} aria-hidden="true">
+      {tuning.map((midi, i) => {
+        const s = i + 1
+        const n = open.find((o) => o.string === s)
+        const nc = n && noteColors && options.labelMode === 'note' && n.label === undefined && !n.tone
+        if (!n)
+          return (
+            <g key={s} className="fb-stringname">
+              <rect x={x - 13} y={Y(s) - 11} width="26" height="22" rx="11" />
+              <text x={x} y={Y(s) + 5} textAnchor="middle">
+                {pitchClassName(midi + capo)}
+              </text>
+            </g>
+          )
+        const held = n.isTieContinuation || n.isHeld
+        return (
+          <g key={s} className={`fb-note fb-note-open${held ? ' fb-held' : ''}${nc ? ' fb-nc' : ''}`} style={nc ? noteColorStyle(n.midi) : undefined}>
+            <circle className="fb-note-body" cx={x} cy={Y(s)} r={r} />
+            {options.labelMode === 'note' ? (
+              <NoteText x={x} y={Y(s)} midi={n.midi} size="big" />
+            ) : (
+              <text x={x} y={Y(s) + 6} textAnchor="middle">
+                0
+              </text>
+            )}
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/** Where open strings sit in the drawing (unmirrored): left of the nut, or just behind the capo. */
+export function openStringX(capo: number, frets: number) {
+  return capo > 0 ? makeFretX(frets)(capo) - 26 : OPEN_X
 }

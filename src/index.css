@@ -7246,3 +7246,49 @@ main h1:not(.display) {
 .tool > h1 {
   font-size: clamp(1.5rem, 4vw, 2rem);
 }
+
+/* Practice on a phone: the neck is drawn bigger and glides with the hand (NeckScroll follow).
+   Picking fingers ride on the dots as small badges, since the picking zone is off screen. */
+.fretboard .fb-pick-badge {
+  pointer-events: none;
+}
+.fretboard .fb-pick-badge circle {
+  stroke: #140d08;
+  stroke-width: 2;
+}
+.fretboard .fb-pick-badge text {
+  font-size: 12px;
+}
+.practice .neck-scroll-wrap {
+  margin-inline: -2px;
+}
+.neck-scroll-wrap {
+  position: relative;
+}
+.neck-edge {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 48px;
+  display: flex;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-out, ease);
+}
+.neck-edge.shown {
+  opacity: 1;
+}
+.neck-edge-left {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg) 62%, transparent);
+}
+.neck-edge-right {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(270deg, var(--bg) 62%, transparent);
+}
+.neck-edge > svg.fb-open-strip {
+  height: 100%;
+  width: auto;
+  max-width: none;
+}

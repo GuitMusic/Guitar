@@ -8,7 +8,7 @@ import type { FingeringOverride, FretNote } from '../music/types'
 import { loadSettings, newId, saveSettings, type SongSettings } from '../library/db'
 import type { OpenSong } from '../library/songs'
 import { beatToFretNotes, nextSoundingBeat } from '../player/alphaTabAdapter'
-import { Fretboard, type FretboardOptions } from './Fretboard'
+import { Fretboard, type FretboardOptions, OpenStrings, openStringX } from './Fretboard'
 import { playTone } from '../audio/pitch'
 import { registerAudioContext, resumeAudio, useAudioBlocked } from '../audio/unlock'
 import { FingerEditor } from './FingerEditor'
@@ -23,6 +23,7 @@ import { coverHue, SongCover } from './SongCover'
 import { SongComplete } from './SongComplete'
 import { useTheme } from './theme'
 import { formatTime, setGuitarSound, useMediaQuery } from './practiceHelpers'
+import { NeckScroll } from './NeckScroll'
 
 type Beat = alphaTab.model.Beat
 
@@ -495,6 +496,19 @@ export function Practice({ song, active }: Props) {
   // On an upright phone the screen is too short for the fretboard and the 3D hand to both stay
   // pinned above the tab: the fretboard stays, and the hand sits under the player bar instead
   const handBelow = useMediaQuery('(max-width: 700px) and (orientation: portrait)')
+  // On a phone held upright the whole neck is too small to read, so it is drawn bigger
+  // and glides along with the hand
+  const phoneNeck = useMediaQuery('(max-width: 700px)')
+  // The whole neck, sized for the song's highest fret, when the song zoom is off
+  const neckFrets = fretsShown ?? (songMaxFret > 15 ? Math.min(24, songMaxFret + 2) : capo > 7 ? 17 : 15)
+  // Frets the hand covers now: its four-fret position plus every note it plays in this bar
+  const handWindow = useMemo(() => {
+    const fretted = [...notes, ...shape].map((n) => n.fret).filter((f) => f > 0)
+    if (position !== null && position > 0) fretted.push(position, Math.min(neckFrets, position + 3))
+    if (fretted.length === 0) return { lo: 0, hi: 4 }
+    return { lo: Math.min(...fretted), hi: Math.max(...fretted) }
+  }, [notes, shape, position, neckFrets])
+
   const showHand = view.hand3d !== false
   const handPanel = (
     <Suspense fallback={<div className="hand-panel" />}>
@@ -521,6 +535,24 @@ export function Practice({ song, active }: Props) {
     if (!name) return
     updateSettings((s) => ({ ...s, loops: [...s.loops, { id: newId(), name, startBar: loop.start, endBar: loop.end }] }))
   }
+
+  const fretboard = (
+    <Fretboard
+      notes={notes}
+      ghosts={ghosts}
+      tuning={tuning}
+      capo={capo}
+      options={view}
+      onNoteClick={(note, anchor) => setEditing({ note, anchor })}
+      onFretClick={(_string, _fret, midi) => playTone(midi)}
+      marks={marks}
+      maxFret={phoneNeck ? neckFrets : fretsShown}
+      shape={view.showShape === false ? [] : shape}
+      handPosition={view.showShape === false ? null : position}
+      showPickZone={!phoneNeck}
+      pickBadges={phoneNeck}
+    />
+  )
 
   return (
     <div className="practice" style={{ '--hue': coverHue(song) } as CSSProperties}>
@@ -561,19 +593,18 @@ export function Practice({ song, active }: Props) {
 
       <div className="fretboard-wrap" ref={fretboardWrapEl}>
         <div className={`fretboard-row${showHand && !handBelow ? ' with-hand' : ''}`}>
-        <Fretboard
-          notes={notes}
-          ghosts={ghosts}
-          tuning={tuning}
-          capo={capo}
-          options={view}
-          onNoteClick={(note, anchor) => setEditing({ note, anchor })}
-          onFretClick={(_string, _fret, midi) => playTone(midi)}
-          marks={marks}
-          maxFret={fretsShown}
-          shape={view.showShape === false ? [] : shape}
-          handPosition={view.showShape === false ? null : position}
-        />
+        {phoneNeck ? (
+          <NeckScroll
+            frets={neckFrets}
+            leftHanded={view.leftHanded}
+            follow={handWindow}
+            edge={{ x: openStringX(capo, neckFrets), node: <OpenStrings notes={notes} tuning={tuning} capo={capo} options={view} /> }}
+          >
+            {fretboard}
+          </NeckScroll>
+        ) : (
+          fretboard
+        )}
         {showHand && !handBelow && handPanel}
         </div>
       </div>
