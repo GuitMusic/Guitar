@@ -217,8 +217,8 @@ export function Library({ onOpen, onGo }: Props) {
     .sort((a, b) => (a.builtIn === b.builtIn ? (a.level ?? 0) - (b.level ?? 0) : a.builtIn ? 1 : -1))
   const shownTunes = groupTunes(shown)
   const builtInTunes = groupTunes(BUILT_IN_SONGS)
-  const seeAll = (k: Kind) => {
-    setFilter({ kind: k, level: 0, tuning: 'any' })
+  const seeAll = (k: Kind, lvl: Filter['level'] = 0) => {
+    setFilter({ kind: k, level: lvl, tuning: 'any' })
     setQuery('')
     setShowAll(true)
     requestAnimationFrame(() => browseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -281,17 +281,83 @@ export function Library({ onOpen, onGo }: Props) {
       }
     />
   )
+  const featuredId = last?.songId ?? FIRST_SONG
+  // Each piece shows once on Home: the hero's piece stays out of the shelves
+  const isFeatured = (t: (typeof builtInTunes)[number]) => t.main.id === featuredId || t.versions.some((v) => v.id === featuredId)
   // Pieces at the player's level (intermediate) that they have played least, standard tuning first
   const forYou = builtInTunes
-    .filter((t) => (t.main.level ?? 0) >= 3 && t.main.kind === 'song')
+    .filter((t) => (t.main.level ?? 0) >= 3 && t.main.kind === 'song' && !isFeatured(t))
     .sort((a, b) => (bySong.get(a.main.id)?.totalSeconds ?? 0) - (bySong.get(b.main.id)?.totalSeconds ?? 0))
     .slice(0, 12)
-
-  const featuredId = last?.songId ?? FIRST_SONG
+  const inForYou = new Set(forYou.map((t) => t.main.id))
   const featuredSong: OpenSong | undefined =
     all.find((s) => s.id === featuredId) ?? (last ? { id: featuredId, title: last.title, format: 'tex', data: '', builtIn: false } : undefined)
   const featuredTitle = last?.title ?? featuredSong?.title ?? ''
   const featuredFacts = featuredSong ? songFacts(featuredSong) : []
+
+  const importCard = (
+        <section className={`import-card${mine.length ? ' compact' : ''}`}>
+          <span className="import-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
+            </svg>
+          </span>
+          <div className="import-text">
+            <h2>{mine.length ? 'Add more of your songs' : 'Bring your own songs'}</h2>
+            <p>
+              Landslide, Blackbird and other songs under copyright can’t ship with the app, but any tab you own works: Guitar Pro
+              (.gp, .gpx, .gp5, .gp4, .gp3), MusicXML or a plain text tab. Drop a file here. It stays on this device.
+            </p>
+          </div>
+          <div className="import-actions">
+            <button className="primary" onClick={() => fileInput.current?.click()}>
+              Import a file
+            </button>
+            <button className="ghost" onClick={() => setPasteOpen((o) => !o)}>
+              Paste a text tab
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept={ACCEPTED_FILES}
+              multiple
+              hidden
+              onChange={(e) => {
+                if (e.target.files) void importFiles(e.target.files)
+                e.target.value = ''
+              }}
+            />
+          </div>
+          {message && <div className={message.kind === 'error' ? 'error' : 'notice'}>{message.text}</div>}
+          {pasteOpen && (
+            <div className="paste-box">
+              <div className="row">
+                <label className="field grow">
+                  Title
+                  <input value={pasteTitle} onChange={(e) => setPasteTitle(e.target.value)} placeholder="Song title" />
+                </label>
+                <label className="field">
+                  Capo
+                  <input className="bar-input" type="number" min={0} max={12} value={pasteCapo} onChange={(e) => setPasteCapo(e.target.value)} placeholder="auto" />
+                </label>
+                <label className="field">
+                  Tempo
+                  <input className="bar-input" type="number" min={30} max={240} value={pasteTempo} onChange={(e) => setPasteTempo(e.target.value)} />
+                </label>
+              </div>
+              <textarea value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder={EXAMPLE_TAB} rows={10} spellCheck={false} />
+              <div className="row">
+                <button className="primary" disabled={!pasteText.trim()} onClick={importPaste}>
+                  Add to library
+                </button>
+                <button className="ghost" onClick={() => setPasteOpen(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+  )
 
   return (
     <div
@@ -380,86 +446,46 @@ export function Library({ onOpen, onGo }: Props) {
         ))}
       </div>
 
-      <section className={`import-card${mine.length ? ' compact' : ''}`}>
-        <span className="import-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />
-          </svg>
-        </span>
-        <div className="import-text">
-          <h2>{mine.length ? 'Add more of your songs' : 'Bring your own songs'}</h2>
-          <p>
-            Landslide, Blackbird and other songs under copyright can’t ship with the app, but any tab you own works: Guitar Pro
-            (.gp, .gpx, .gp5, .gp4, .gp3), MusicXML or a plain text tab. Drop a file here. It stays on this device.
-          </p>
-        </div>
-        <div className="import-actions">
-          <button className="primary" onClick={() => fileInput.current?.click()}>
-            Import a file
-          </button>
-          <button className="ghost" onClick={() => setPasteOpen((o) => !o)}>
-            Paste a text tab
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept={ACCEPTED_FILES}
-            multiple
-            hidden
-            onChange={(e) => {
-              if (e.target.files) void importFiles(e.target.files)
-              e.target.value = ''
-            }}
-          />
-        </div>
-        {message && <div className={message.kind === 'error' ? 'error' : 'notice'}>{message.text}</div>}
-        {pasteOpen && (
-          <div className="paste-box">
-            <div className="row">
-              <label className="field grow">
-                Title
-                <input value={pasteTitle} onChange={(e) => setPasteTitle(e.target.value)} placeholder="Song title" />
-              </label>
-              <label className="field">
-                Capo
-                <input className="bar-input" type="number" min={0} max={12} value={pasteCapo} onChange={(e) => setPasteCapo(e.target.value)} placeholder="auto" />
-              </label>
-              <label className="field">
-                Tempo
-                <input className="bar-input" type="number" min={30} max={240} value={pasteTempo} onChange={(e) => setPasteTempo(e.target.value)} />
-              </label>
-            </div>
-            <textarea value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder={EXAMPLE_TAB} rows={10} spellCheck={false} />
-            <div className="row">
-              <button className="primary" disabled={!pasteText.trim()} onClick={importPaste}>
-                Add to library
-              </button>
-              <button className="ghost" onClick={() => setPasteOpen(false)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
+      {mine.length === 0 && importCard}
 
       {mine.length > 0 && (
         <Shelf title="Your songs" note="Imported on this device" count={mine.length} onSeeAll={() => seeAll('mine')}>
+          <li className="tile tile-add">
+            <button className="tile-main" onClick={() => fileInput.current?.click()}>
+              <div className="tile-art tile-add-art" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </div>
+              <strong className="tile-title">Add a song</strong>
+              <span className="tile-sub">Guitar Pro, MusicXML or text tab</span>
+            </button>
+          </li>
           {groupTunes(mine).map(tile)}
         </Shelf>
       )}
 
-      <Shelf title="For your level" note="Intermediate pieces you have played least">
+      <Shelf
+        title="For your level"
+        note="Intermediate pieces you have played least"
+        onSeeAll={() => seeAll('all', 3)}
+      >
         {forYou.map(tile)}
       </Shelf>
 
       {COLLECTIONS.map((c) => {
         const tunes = builtInTunes.filter((t) => collectionOf(t.main) === c.id)
+        // The row leaves out what the hero and For your level already show; See all still has everything
+        const row = tunes.filter((t) => !isFeatured(t) && !inForYou.has(t.main.id))
+        if (row.length === 0) return null
         return (
           <Shelf key={c.id} title={c.label} note={c.note} count={tunes.length} onSeeAll={() => seeAll(c.id)}>
-            {tunes.slice(0, 12).map(tile)}
+            {row.slice(0, 12).map(tile)}
           </Shelf>
         )
       })}
+
+      {mine.length > 0 && importCard}
 
       <section className="shelf browse" ref={browseRef}>
         <div className="shelf-head">
