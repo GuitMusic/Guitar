@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { markActive } from '../progress/activity'
 import { playChime, playTone } from '../audio/pitch'
 import { Fretboard, type FretMark } from '../components/Fretboard'
-import { Icon, type IconName } from '../components/icons'
+import { Icon } from '../components/icons'
 import type { FretboardOptions } from '../components/Fretboard'
 import { pitchClassName, solfegeName } from '../music/notes'
 import { noteColorStyle } from '../music/noteColors'
@@ -11,6 +11,7 @@ import { DIFFICULTY_LABELS, DifficultySlider, loadDifficulty, saveDifficulty, ty
 import type { FretNote } from '../music/types'
 import {
   climbTurn,
+  GAME_ICONS,
   GAME_LEVEL_DETAIL,
   GAME_SECONDS,
   gameLevel,
@@ -44,7 +45,6 @@ interface Score {
 const ZERO: Score = { points: 0, right: 0, wrong: 0, run: 0, bestRun: 0 }
 const key = (s: { string: number; fret: number }) => `${s.string}:${s.fret}`
 const NATURALS = [0, 2, 4, 5, 7, 9, 11]
-const GAME_ICONS: Record<GameId, IconName> = { rush: 'bolt', hunt: 'search-dot', octave: 'octave', climb: 'climb' }
 const CONFETTI = ['#ff7a45', '#ff4f7b', '#fbbf24', '#2dd4bf', '#a78bfa', '#7cc4ff']
 
 /** Note rush spots missed in the last game, as "string:fret", so the next game asks them first. */

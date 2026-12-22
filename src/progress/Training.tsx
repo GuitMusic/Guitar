@@ -1,6 +1,26 @@
-import { GAMES, loadBest } from '../quiz/games'
+import { GAMES, GAME_ICONS, loadBest } from '../quiz/games'
 import { LEVELS } from '../quiz/quiz'
 import { LESSONS } from '../rhythm/rhythm'
+import { Icon, type IconName } from '../components/icons'
+
+function StatTile({ icon, tint, value, of, label }: { icon: IconName; tint: string; value: number; of: number; label: string }) {
+  const pct = Math.min(100, Math.round((value / of) * 100))
+  return (
+    <div className={`stat-tile tone-${tint}`}>
+      <span className="stat-icon" aria-hidden="true">
+        <Icon name={icon} size={18} />
+      </span>
+      <strong>
+        {value}
+        <small> / {of}</small>
+      </strong>
+      <span className="stat-label">{label}</span>
+      <span className="stat-meter" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={of} aria-label={label}>
+        <span style={{ width: `${pct}%` }} />
+      </span>
+    </div>
+  )
+}
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -12,7 +32,7 @@ function load<T>(key: string, fallback: T): T {
 }
 
 /** Everything practised outside songs: Note finder, games and metronome lessons, plus the streak. */
-export function Training({ streakDays }: { streakDays: number }) {
+export function Training() {
   const stars = load<Record<string, number>>('quiz-path', {})
   const starCount = Object.values(stars).reduce((a, b) => a + b, 0)
   const neck = load<Record<string, { n: number; ok: number }>>('quiz-neck', {})
@@ -26,36 +46,22 @@ export function Training({ streakDays }: { streakDays: number }) {
 
   return (
     <>
-      <div className="quiz-stats">
-        <div>
-          <strong>{streakDays}</strong>
-          <span>days in a row (songs or training)</span>
-        </div>
-        <div>
-          <strong>
-            {starCount}
-            <small> / {LEVELS.length * 3}</small>
-          </strong>
-          <span>Note finder stars</span>
-        </div>
-        <div>
-          <strong>{known}</strong>
-          <span>neck spots you know (of 78 up to fret 12)</span>
-        </div>
-        <div>
-          <strong>
-            {lessonsDone}
-            <small> / {LESSONS.length}</small>
-          </strong>
-          <span>metronome lessons done</span>
-        </div>
+      <div className="stat-tiles">
+        <StatTile icon="fretboard" tint="violet" value={starCount} of={LEVELS.length * 3} label="Note finder stars" />
+        <StatTile icon="search-dot" tint="teal" value={known} of={78} label="Neck spots you know, up to fret 12" />
+        <StatTile icon="metronome" tint="amber" value={lessonsDone} of={LESSONS.length} label="Metronome lessons done" />
       </div>
       <h2>Game best scores</h2>
       <p className="hint">On Medium, with your Easy and Hard bests beside them.</p>
       <ul className="best-list">
         {GAMES.map((g) => (
           <li key={g.id}>
-            <span>{g.title}</span>
+            <span className="best-name">
+              <span className="best-icon" aria-hidden="true">
+                <Icon name={GAME_ICONS[g.id]} size={16} />
+              </span>
+              {g.title}
+            </span>
             <strong>
               {best[g.id] ?? '–'}
               {(easy[g.id] || hard[g.id]) && (

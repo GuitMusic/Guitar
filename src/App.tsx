@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Library } from './components/Library'
 import type { OpenSong } from './library/songs'
 import { setView, useFretboardView } from './components/fretboardView'
@@ -54,6 +55,14 @@ const pageFromState = (state: unknown): Page => {
   return p && PAGES.includes(p) ? p : 'library'
 }
 
+/** Page changes fade and rise like a native app, where the browser supports view transitions. */
+function withPageTransition(update: () => void) {
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }
+  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
+  // a quick second tap skips the first fade, which is fine
+  doc.startViewTransition(() => flushSync(update)).ready.catch(() => {})
+}
+
 export default function App() {
   const [page, setPageState] = useState<Page>('library')
   const pageRef = useRef<Page>('library')
@@ -68,7 +77,7 @@ export default function App() {
     } else if (current === 'library') history.pushState({ page: next }, '')
     else history.replaceState({ page: next }, '')
     pageRef.current = next
-    setPageState(next)
+    withPageTransition(() => setPageState(next))
     if (isLearn(next)) {
       try {
         localStorage.setItem('learn-page', next)
@@ -82,7 +91,7 @@ export default function App() {
     history.replaceState({ page: 'library' }, '')
     const onPop = (e: PopStateEvent) => {
       pageRef.current = pageFromState(e.state)
-      setPageState(pageRef.current)
+      withPageTransition(() => setPageState(pageRef.current))
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)

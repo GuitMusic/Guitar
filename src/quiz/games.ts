@@ -1,3 +1,4 @@
+import type { IconName } from '../components/icons'
 /**
  * Quick fretboard games, answered by tapping: no microphone, no guitar needed.
  * Every game lasts one minute and is scored, so you can try to beat your best.
@@ -144,3 +145,6 @@ export function saveBest(best: Partial<Record<GameId, number>>, d: Difficulty = 
     // storage unavailable: the best score only lasts this visit
   }
 }
+
+/** Each game's line icon, shared by the Games tab and Progress. */
+export const GAME_ICONS: Record<GameId, IconName> = { rush: 'bolt', hunt: 'search-dot', octave: 'octave', climb: 'climb' }

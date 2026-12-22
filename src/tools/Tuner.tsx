@@ -83,6 +83,11 @@ export function Tuner({ initialTuningId = 'standard', heading = 'Tuner' }: { ini
           <div className="tuner-center" />
           <div className="tuner-needle" style={{ left: `${50 + needle}%` }} />
         </div>
+        <div className="tuner-scale" aria-hidden="true">
+          <span>Flat</span>
+          <span>In tune</span>
+          <span>Sharp</span>
+        </div>
         <div className="tuner-text">
           {reading
             ? `String ${reading.string} (${noteName(tuning.strings[reading.string - 1])}): ${
