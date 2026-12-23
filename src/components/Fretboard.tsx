@@ -24,6 +24,10 @@ export interface FretboardOptions {
   showShape?: boolean
   /** Show the 3D view of the fretting hand under the fretboard. Default true. */
   hand3d?: boolean
+  /** Practice: a line of tab sliding past a playhead above the neck. Default true. */
+  tabStrip?: boolean
+  /** Practice: the neck drawn flat, or tilted away like a guitar seen at an angle. Default 'angled'. */
+  neckStyle?: 'flat' | 'angled'
 }
 
 export interface FretMark {

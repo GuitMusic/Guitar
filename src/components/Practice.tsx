@@ -24,6 +24,10 @@ import { SongComplete } from './SongComplete'
 import { useTheme } from './theme'
 import { formatTime, setGuitarSound, useMediaQuery } from './practiceHelpers'
 import { NeckScroll } from './NeckScroll'
+import { TabStrip } from './TabStrip'
+import '@fontsource/instrument-serif/400.css'
+import '@fontsource/barlow-condensed/600.css'
+import '@fontsource/barlow-condensed/700.css'
 import { Choice, Switch, ViewSheet } from './ViewSheet'
 
 type Beat = alphaTab.model.Beat
@@ -502,6 +506,21 @@ export function Practice({ song, active }: Props) {
   const phoneNeck = useMediaQuery('(max-width: 700px)')
   // The whole neck, sized for the song's highest fret, when the song zoom is off
   const neckFrets = fretsShown ?? (songMaxFret > 15 ? Math.min(24, songMaxFret + 2) : capo > 7 ? 17 : 15)
+  const angled = view.neckStyle !== 'flat'
+  // The composer, from the file's artist or the first part of its subtitle ("Anonymous, arranged for this app")
+  const composer = score?.artist || score?.subTitle?.split(',')[0] || ''
+  // String names from the highest down, as tab writes them
+  const stringNames = tuning.map((m, i) => {
+    const n = noteName(m).replace(/\d/, '')
+    return i === 0 && n === 'E' ? 'e' : n
+  })
+  // Where the beat being played starts, in score ticks, for the tab strip
+  const stripTick = useMemo(() => {
+    const beats = activeBeats.filter((b) => !track || b.voice.bar.staff.track === track)
+    if (beats.length) return Math.min(...beats.map((b) => b.absolutePlaybackStart))
+    const bar = staff?.bars[Math.max(0, Math.min((loop.on ? loop.start : 1) - 1, (staff?.bars.length ?? 1) - 1))]
+    return bar?.masterBar.start ?? 0
+  }, [activeBeats, track, staff, loop.on, loop.start])
   // Frets the hand covers now: its four-fret position plus every note it plays in this bar
   const handWindow = useMemo(() => {
     const fretted = [...notes, ...shape].map((n) => n.fret).filter((f) => f > 0)
@@ -550,8 +569,8 @@ export function Practice({ song, active }: Props) {
       maxFret={phoneNeck ? neckFrets : fretsShown}
       shape={view.showShape === false ? [] : shape}
       handPosition={view.showShape === false ? null : position}
-      showPickZone={!phoneNeck}
-      pickBadges={phoneNeck}
+      showPickZone={!phoneNeck && !angled}
+      pickBadges={phoneNeck || angled}
     />
   )
 
@@ -562,18 +581,19 @@ export function Practice({ song, active }: Props) {
           <SongCover song={song} square dots={false} />
         </div>
         <div className="song-head-text">
-          <p className="eyebrow">{song.kind === 'study' ? 'Fingerstyle study' : song.builtIn ? 'Free song' : 'Your song'}</p>
+          <p className="eyebrow">{composer || (song.kind === 'study' ? 'Fingerstyle study' : song.builtIn ? 'Free song' : 'Your song')}</p>
           <h1>{score?.title || song.title}</h1>
           <div className="song-meta">
-            {score?.artist && <span>{score.artist}</span>}
+            <span className="song-meta-facts">
+              {[song.kind === 'study' ? 'Study' : song.builtIn ? 'Free song' : 'Your song', score && `${score.tempo} BPM`, score && `${barCount} bars`, capo > 0 && `Capo ${capo}`]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
             {staff && (
-              <span>
-                Tuning {[...tuning].reverse().map((m) => noteName(m).replace(/\d/, '')).join(' ')}
+              <span className="song-meta-tuning" aria-label={`Tuning ${[...tuning].reverse().map((m) => noteName(m).replace(/\d/, '')).join(' ')}`}>
+                {[...tuning].reverse().map((m) => noteName(m).replace(/\d/, '')).join(' ')}
               </span>
             )}
-            {capo > 0 && <span>Capo {capo}</span>}
-            {score && <span>{score.tempo} BPM</span>}
-            {score && <span>{barCount} bars</span>}
           </div>
         </div>
         {score && score.tracks.length > 1 && (
@@ -592,8 +612,12 @@ export function Practice({ song, active }: Props) {
 
       {staff && <RetuneHint tuning={tuning} />}
 
+      {staff && view.tabStrip !== false && (
+        <TabStrip api={api} staff={staff} tuningNames={stringNames} playing={playing} beatTick={stripTick} />
+      )}
       <div className="fretboard-wrap" ref={fretboardWrapEl}>
         <div className={`fretboard-row${showHand && !handBelow ? ' with-hand' : ''}`}>
+        <div className={`neck-stage${angled ? ' angled' : ''}${view.leftHanded ? ' lh' : ''}`}>
         {phoneNeck ? (
           <NeckScroll
             frets={neckFrets}
@@ -606,6 +630,7 @@ export function Practice({ song, active }: Props) {
         ) : (
           fretboard
         )}
+        </div>
         {showHand && !handBelow && handPanel}
         </div>
       </div>
@@ -863,6 +888,13 @@ export function Practice({ song, active }: Props) {
             options={[['song', 'Just this song’s'], ['neck', 'First 15']] as const}
             onChange={(zoom) => setView({ zoom })}
           />
+          <Choice
+            label="Neck"
+            value={view.neckStyle ?? 'angled'}
+            options={[['angled', 'Angled, like a guitar'], ['flat', 'Flat']] as const}
+            onChange={(neckStyle) => setView({ neckStyle })}
+          />
+          <Switch label="Moving tab" hint="A line of tab sliding past a playhead" checked={view.tabStrip !== false} onChange={(tabStrip) => setView({ tabStrip })} />
           <Switch label="Left-handed" checked={view.leftHanded} onChange={(leftHanded) => setView({ leftHanded })} />
           <Switch label="Hand shape for the bar" hint="The bar’s other notes, faded" checked={view.showShape !== false} onChange={(showShape) => setView({ showShape })} />
           <Switch label="Next notes" hint="A ring where the next note goes" checked={view.showGhosts} onChange={(showGhosts) => setView({ showGhosts })} />
