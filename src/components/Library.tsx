@@ -11,7 +11,7 @@ import { coverHue, SongCover } from './SongCover'
 
 export { SongCover }
 
-export type ShortcutPage = 'tunings' | 'quiz' | 'theory' | 'tools' | 'progress'
+export type ShortcutPage = 'tunings' | 'quiz' | 'theory' | 'jam' | 'tools' | 'progress'
 
 interface Props {
   onOpen: (song: OpenSong) => void
@@ -150,7 +150,8 @@ function loadFilter(): Filter {
 
 const SHORTCUTS: { page: ShortcutPage; title: string; sub: string; icon: IconName; tone: string }[] = [
   { page: 'quiz', title: 'Note finder', sub: 'Learn the neck, games', icon: 'fretboard', tone: 'violet' },
-  { page: 'theory', title: 'Theory', sub: 'Scales, chords, jam', icon: 'triad', tone: 'amber' },
+  { page: 'jam', title: 'Pentatonic jam', sub: 'Five notes and a band', icon: 'jam', tone: 'lime' },
+  { page: 'theory', title: 'Theory', sub: 'Scales, chords, freestyle', icon: 'triad', tone: 'amber' },
   { page: 'tunings', title: 'DADGAD & Open D', sub: 'Lessons, chords, songs', icon: 'headstock', tone: 'rose' },
   { page: 'tools', title: 'Tools', sub: 'Tuner, timing, singing', icon: 'metronome', tone: 'teal' },
 ]
