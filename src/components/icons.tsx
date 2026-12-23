@@ -16,6 +16,7 @@ export type IconName =
   | 'octave'
   | 'climb'
   | 'triad'
+  | 'jam'
 
 const DOT = { fill: 'currentColor', stroke: 'none' } as const
 
@@ -92,6 +93,19 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="8" cy="17.5" r="2.6" {...DOT} />
       <circle cx="12" cy="12" r="2.6" {...DOT} />
       <circle cx="16" cy="6.5" r="2.6" {...DOT} />
+    </>
+  ),
+  // the pentatonic box: two notes per string, a pink root among them
+  jam: (
+    <>
+      <path d="M4 5v14M20 5v14" strokeOpacity="0.35" />
+      <path d="M4 8h16M4 12h16M4 16h16" strokeOpacity="0.35" />
+      <circle cx="8" cy="8" r="1.9" {...DOT} />
+      <circle cx="16" cy="8" r="1.9" {...DOT} />
+      <circle cx="8" cy="12" r="1.9" {...DOT} />
+      <circle cx="14" cy="12" r="1.9" {...DOT} />
+      <circle cx="8" cy="16" r="1.9" {...DOT} />
+      <circle cx="16" cy="16" r="1.9" {...DOT} />
     </>
   ),
   climb: (

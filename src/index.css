@@ -7918,3 +7918,298 @@ main h1:not(.display) {
     padding-top: 10px;
   }
 }
+
+/* Pentatonic jam (src/jam/) */
+.tone-lime {
+  --tone: #a3e635;
+}
+.home .shortcuts {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.jam-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  margin: 4px 0 16px;
+}
+.jam-mode button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  padding: 6px 16px;
+}
+.jam-mode small {
+  font-size: 11px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.jam-five {
+  display: flex;
+  gap: 6px;
+}
+.jam-five span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 40px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  line-height: 1.15;
+}
+.jam-five span.root {
+  background: #ff4f7b;
+  color: #fff;
+}
+.jam-five small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.jam-steps {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  counter-reset: none;
+}
+.jam-steps li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.jam-steps button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.jam-steps button.active {
+  color: var(--text);
+  border-color: var(--text-2);
+  background: var(--surface-2);
+}
+.jam-step-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 800;
+}
+.jam-steps button.active .jam-step-no {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.jam-steps button.done:not(.active) .jam-step-no {
+  background: #2f9e5f;
+  color: #fff;
+}
+.jam-steps .tab-short {
+  display: none;
+}
+@media (max-width: 700px) {
+  .jam-steps button {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 2px;
+    font-size: 11px;
+    text-align: center;
+  }
+  .jam-steps .tab-long {
+    display: none;
+  }
+  .jam-steps .tab-short {
+    display: inline;
+  }
+}
+.jam-card h2 {
+  margin-bottom: 2px;
+}
+.jam-sub {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.jam-band {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 16px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.jam-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 750;
+  font-size: 15px;
+}
+.jam-play.on {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.jam-now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.jam-chord {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 76px;
+}
+.jam-chord strong,
+.jam-count {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.jam-count {
+  color: var(--accent);
+}
+.jam-chord .freestyle-beats {
+  margin: 8px 0 0;
+  gap: 6px;
+}
+.jam-chord .freestyle-beats i {
+  width: 10px;
+  height: 10px;
+}
+.jam-bars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.jam-bars span {
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+.jam-bars span.on {
+  background: var(--text);
+  color: var(--bg);
+}
+.jam-band-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+}
+.jam-about {
+  margin: 8px 2px 4px;
+}
+.jam-view {
+  align-items: center;
+  gap: 10px 16px;
+  margin: 12px 0 6px;
+}
+.jam-score {
+  font-size: 13px;
+  font-weight: 650;
+  color: #3ddc84;
+}
+.jam-banner {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  font-weight: 650;
+}
+.jam-banner.you {
+  background: #2f9e5f;
+  color: #fff;
+}
+.jam-banner.good {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+.jam-result {
+  display: block;
+  margin-top: 4px;
+  font-weight: 500;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.jam-tips {
+  margin: 12px 0;
+  padding: 14px 16px 14px 32px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.jam-tips li + li {
+  margin-top: 4px;
+}
+.jam-next {
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .jam-band {
+    grid-template-columns: 1fr;
+  }
+  .jam-play {
+    justify-content: center;
+  }
+  .jam-five span {
+    min-width: 34px;
+  }
+}
+@media (min-width: 900px) {
+  .jam-band {
+    grid-template-columns: auto auto 1fr;
+  }
+  .jam-band-controls {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}
+.jam .fb-name {
+  opacity: 0.5;
+}
+@media (max-width: 520px) {
+  .learn-switch button {
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 8px 4px;
+  }
+}
+.jam .fb-mark-waiting {
+  stroke: #ffd27a;
+  stroke-width: 5;
+  stroke-dasharray: none;
+}

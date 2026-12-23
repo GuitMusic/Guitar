@@ -18,27 +18,29 @@ const loadPractice = () => import('./components/Practice')
 const Practice = lazy(() => loadPractice().then((m) => ({ default: m.Practice })))
 // The other pages load when first opened, so Home starts with only what it shows
 const NoteQuiz = lazy(() => import('./quiz/NoteQuiz').then((m) => ({ default: m.NoteQuiz })))
+const JamPage = lazy(() => import('./jam/JamPage').then((m) => ({ default: m.JamPage })))
 const TheoryPage = lazy(() => import('./theory/TheoryPage').then((m) => ({ default: m.TheoryPage })))
 const TuningsPage = lazy(() => import('./tunings/TuningsPage').then((m) => ({ default: m.TuningsPage })))
 const ToolsPage = lazy(() => import('./tools/ToolsPage').then((m) => ({ default: m.ToolsPage })))
 const Progress = lazy(() => import('./progress/Progress').then((m) => ({ default: m.Progress })))
 
-type Page = 'library' | 'practice' | 'tunings' | 'quiz' | 'theory' | 'progress' | 'tools'
+type Page = 'library' | 'practice' | 'tunings' | 'quiz' | 'theory' | 'jam' | 'progress' | 'tools'
 
-const PAGES: Page[] = ['library', 'practice', 'tunings', 'quiz', 'theory', 'progress', 'tools']
+const PAGES: Page[] = ['library', 'practice', 'tunings', 'quiz', 'theory', 'jam', 'progress', 'tools']
 
-// Note finder, Theory and Tunings share one Learn tab, which reopens the one used last
-type LearnPage = 'quiz' | 'theory' | 'tunings'
+// Note finder, Theory, Jam and Tunings share one Learn tab, which reopens the one used last
+type LearnPage = 'quiz' | 'theory' | 'jam' | 'tunings'
 const LEARN: { page: LearnPage; label: string }[] = [
   { page: 'quiz', label: 'Note finder' },
   { page: 'theory', label: 'Theory' },
+  { page: 'jam', label: 'Jam' },
   { page: 'tunings', label: 'Tunings' },
 ]
-const isLearn = (p: Page): p is LearnPage => p === 'quiz' || p === 'theory' || p === 'tunings'
+const isLearn = (p: Page): p is LearnPage => p === 'quiz' || p === 'theory' || p === 'jam' || p === 'tunings'
 function lastLearn(): LearnPage {
   try {
     const p = localStorage.getItem('learn-page')
-    return p === 'theory' || p === 'tunings' ? p : 'quiz'
+    return p === 'theory' || p === 'jam' || p === 'tunings' ? p : 'quiz'
   } catch {
     return 'quiz'
   }
@@ -118,7 +120,7 @@ export default function App() {
     // Fetch the other pages once Home is up, so they open instantly and work offline
     const preload = () => {
       void loadPractice().catch(() => {})
-      for (const load of [() => import('./quiz/NoteQuiz'), () => import('./theory/TheoryPage'), () => import('./tunings/TuningsPage'), () => import('./tools/ToolsPage'), () => import('./progress/Progress')])
+      for (const load of [() => import('./quiz/NoteQuiz'), () => import('./theory/TheoryPage'), () => import('./jam/JamPage'), () => import('./tunings/TuningsPage'), () => import('./tools/ToolsPage'), () => import('./progress/Progress')])
         void load().catch(() => {})
     }
     const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }
@@ -273,6 +275,7 @@ export default function App() {
           )}
           {page === 'quiz' && <NoteQuiz />}
           {page === 'theory' && <TheoryPage />}
+          {page === 'jam' && <JamPage />}
           {page === 'progress' && (
             <Progress
               onOpen={(s) => {

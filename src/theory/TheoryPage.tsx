@@ -55,7 +55,7 @@ const TABS: { id: Tab; label: string; short?: string }[] = [
   { id: 'scale', label: 'Scale' },
   { id: 'triads', label: 'Triads' },
   { id: 'chords', label: 'Chords in a key', short: 'Chords' },
-  { id: 'freestyle', label: 'Freestyle', short: 'Jam' },
+  { id: 'freestyle', label: 'Freestyle', short: 'Free' },
   { id: 'test', label: 'Test yourself', short: 'Quiz' },
 ]
 
