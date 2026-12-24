@@ -8213,3 +8213,482 @@ main h1:not(.display) {
   stroke-width: 5;
   stroke-dasharray: none;
 }
+
+/* ---------- Record yourself (idea from the Gibson app): a red button by Play, takes below the player ---------- */
+.pb-rec {
+  --rec: #ff4d5e;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--rec);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.pb-rec:disabled {
+  opacity: 0.5;
+}
+.pb-rec.on {
+  color: #fff;
+  background: var(--rec);
+  animation: rec-pulse 1.4s ease-in-out infinite;
+}
+@keyframes rec-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rec, #ff4d5e) 55%, transparent); }
+  50% { box-shadow: 0 0 0 8px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-rec.on { animation: none; }
+}
+@media (max-width: 700px) {
+  .player-bar::after {
+    content: none;
+  }
+  .player-bar .pb-rec {
+    grid-area: sp;
+    justify-self: center;
+  }
+}
+.takes {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.takes-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.takes-title h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.takes .error {
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+}
+.rec-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #ff4d5e;
+}
+.rec-live i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: rec-blink 1s steps(2, start) infinite;
+}
+@keyframes rec-blink {
+  to { visibility: hidden; }
+}
+.take-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.take {
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.take.fresh {
+  animation: take-in 0.5s var(--ease-out, ease);
+  outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+@keyframes take-in {
+  from { opacity: 0; transform: translateY(-6px); }
+}
+.take-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+.take-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--sel-bg, color-mix(in srgb, var(--text) 10%, transparent));
+}
+.take-meta {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.take-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.take-actions audio {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+}
+.take-actions .chip {
+  text-decoration: none;
+}
+.take-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.take-actions audio {
+  width: 100%;
+}
+.take-actions a.chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+
+/* ---------- Daily goal ring (Yousician / Simply Guitar idea) ---------- */
+.goal-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.goal-ring svg {
+  position: absolute;
+  inset: 0;
+}
+.goal-ring circle {
+  fill: none;
+}
+.goal-ring-bg {
+  stroke: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.goal-ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s var(--ease-out, ease);
+}
+.goal-ring.met .goal-ring-fill {
+  stroke: #4ade80;
+}
+.goal-ring-inner {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.goal-ring-inner strong {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.goal-ring-inner small {
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+.goal-pill .goal-ring {
+  margin-left: -4px;
+}
+.goal-pill.met {
+  color: #4ade80;
+  border-color: color-mix(in srgb, #4ade80 35%, var(--border));
+}
+.goal-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--lift);
+}
+.goal-text h2 {
+  margin: 0 0 2px;
+  font-size: 1.1rem;
+}
+.goal-text .hint {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+}
+.goal-week {
+  display: flex;
+  gap: 10px;
+}
+.goal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  color: var(--text-2);
+}
+.goal-day i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--text) 18%, transparent);
+}
+.goal-day.ok i {
+  background: #4ade80;
+  border-color: #4ade80;
+}
+.goal-day.today {
+  color: var(--text);
+  font-weight: 700;
+}
+.goal-pick {
+  align-self: start;
+  min-width: 150px;
+}
+@media (max-width: 700px) {
+  .goal-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .goal-pick {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- Achievements (Gibson / Yousician idea) ---------- */
+.achievements {
+  margin: 22px 0;
+}
+.badge-grid {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.badge {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.badge-medal {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border: 2px dashed color-mix(in srgb, var(--text) 16%, transparent);
+}
+.badge.done .badge-medal {
+  color: #111;
+  border: none;
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--tone) 55%, #fff), var(--tone) 70%);
+  box-shadow: 0 6px 18px -6px var(--tone), inset 0 -3px 0 color-mix(in srgb, #000 18%, transparent);
+}
+.badge.fresh {
+  border-color: color-mix(in srgb, var(--tone) 60%, transparent);
+  animation: badge-in 0.7s var(--ease-out, ease) both;
+}
+@keyframes badge-in {
+  0% { transform: scale(0.94); opacity: 0; }
+  60% { transform: scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge.fresh { animation: none; }
+}
+.badge-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.badge-text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+}
+.badge:not(.done) .badge-text strong {
+  color: var(--text-2);
+}
+.badge-how {
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+.badge-new {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #111;
+  background: var(--tone);
+}
+.badge-meter {
+  height: 4px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  overflow: hidden;
+}
+.badge-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+}
+.badge-state {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.badge.done .badge-state {
+  color: var(--tone);
+}
+.badge-more {
+  margin-top: 10px;
+}
+
+/* ---------- Your year on guitar (Gibson Wrapped idea) ---------- */
+.recap {
+  position: relative;
+  overflow: hidden;
+  margin: 8px 0 16px;
+  padding: 22px 22px 18px;
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background: linear-gradient(135deg, #1c0f2e 0%, #2a0f1f 55%, #331606 100%);
+  color: #fff;
+}
+.recap-glow {
+  position: absolute;
+  right: -80px;
+  top: -90px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.recap .eyebrow {
+  position: relative;
+  margin: 0;
+  color: color-mix(in srgb, #fff 70%, transparent);
+}
+.recap-title {
+  position: relative;
+  margin: 2px 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  line-height: 1.05;
+}
+.recap-stats {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.recap-stats div {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.07);
+}
+.recap-stats strong {
+  font-size: 1.7rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.recap-stats span {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+.recap-sub {
+  position: relative;
+  margin: 16px 0 6px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.7);
+}
+.recap-top {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.recap-top li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.recap-rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.12);
+}
+.recap-top li:first-child .recap-rank {
+  background: var(--accent);
+  color: var(--accent-text, #111);
+}
+.recap-top .link {
+  justify-self: start;
+  color: #fff;
+  font-weight: 600;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.recap-min {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+.recap-foot {
+  position: relative;
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+@media (max-width: 700px) {
+  .recap-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .stat-pills .week-pill {
+    display: none;
+  }
+}

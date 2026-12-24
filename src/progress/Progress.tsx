@@ -2,6 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { activeDays, activityByDay } from './activity'
 import { ActivityMap } from './ActivityMap'
 import { Training } from './Training'
+import { Achievements } from './Achievements'
+import { DailyGoal } from './DailyGoal'
+import { YearRecap } from './YearRecap'
 import { db } from '../library/db'
 import { findSong, type OpenSong } from '../library/songs'
 import { minutesByDay, needsRevisit, streak, summarize } from './practiceLog'
@@ -26,6 +29,7 @@ function ago(days: number): string {
 /** Practice log: time per day, streak, and per-song progress with revisit reminders. */
 export function Progress({ onOpen }: Props) {
   const rows = useLiveQuery(() => db.practice.toArray(), [])
+  const takeTimes = useLiveQuery(async () => (await db.takes.orderBy('createdAt').keys()) as number[], [])
   if (!rows) return null
   const songs = summarize(rows)
   const due = needsRevisit(songs)
@@ -45,6 +49,7 @@ export function Progress({ onOpen }: Props) {
   return (
     <div className="progress">
       <h1>Progress</h1>
+      <YearRecap rows={rows} training={training} takeTimes={takeTimes ?? []} onOpen={(id) => void open(id)} />
       <section className="streak-card">
         <div className="streak-head">
           <div className="streak-num">
@@ -59,7 +64,9 @@ export function Progress({ onOpen }: Props) {
         <ActivityMap minutes={songMinutes} training={training} />
         <p className="hint">Songs and training both count. Play something today to keep the run going.</p>
       </section>
+      <DailyGoal rows={rows} />
       <Training />
+      <Achievements rows={rows} training={training} takes={takeTimes?.length ?? 0} />
       {rows.length === 0 ? (
         <p className="empty">No song time yet. Minutes count automatically while a song is playing.</p>
       ) : (

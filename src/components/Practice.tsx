@@ -29,6 +29,9 @@ import '@fontsource/instrument-serif/400.css'
 import '@fontsource/barlow-condensed/600.css'
 import '@fontsource/barlow-condensed/700.css'
 import { Choice, Switch, ViewSheet } from './ViewSheet'
+import { useRecorder, type Recording } from '../record/useRecorder'
+import { saveTake } from '../record/takes'
+import { Takes } from '../record/Takes'
 
 type Beat = alphaTab.model.Beat
 
@@ -471,6 +474,36 @@ export function Practice({ song, active }: Props) {
     }
   }, [playing, song.id])
 
+  // Record yourself: a take runs while the song plays and ends when it pauses or finishes
+  const [freshTake, setFreshTake] = useState<string | null>(null)
+  const onRecorded = useCallback(
+    (rec: Recording) => {
+      void saveTake({ songId: song.id, title: logInfo.current.title, speed: logInfo.current.speed, ...rec }).then((t) => t && setFreshTake(t.id))
+    },
+    [song.id],
+  )
+  const recorder = useRecorder(onRecorded)
+  const stopRecording = recorder.stop
+  const wasPlaying = useRef(false)
+  useEffect(() => {
+    if (wasPlaying.current && !playing) stopRecording()
+    wasPlaying.current = playing
+  }, [playing, stopRecording])
+  useEffect(() => {
+    if (!active || finished) stopRecording()
+  }, [active, finished, stopRecording])
+  const toggleRecord = async () => {
+    if (recorder.recording) {
+      recorder.stop()
+      apiRef.current?.pause()
+      return
+    }
+    if (await recorder.start()) {
+      setFinished(false)
+      if (!playing) apiRef.current?.play()
+    }
+  }
+
   // Keyboard: Space play/pause, Up/Down speed, L loop. Only while this page is on screen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -670,6 +703,16 @@ export function Practice({ song, active }: Props) {
         <button className="pb-icon-btn" disabled={!ready} onClick={() => apiRef.current?.stop()} aria-label="Back to the start" title="Back to the start">
           <Icon name="restart" />
         </button>
+        <button
+          className={`pb-rec${recorder.recording ? ' on' : ''}`}
+          disabled={!ready}
+          onClick={() => void toggleRecord()}
+          aria-pressed={recorder.recording}
+          aria-label={recorder.recording ? 'Stop recording' : 'Record yourself playing along'}
+          title={recorder.recording ? 'Stop recording' : 'Record yourself playing along, then listen back'}
+        >
+          <Icon name={recorder.recording ? 'stop' : 'record'} size={recorder.recording ? 16 : 18} />
+        </button>
         {ready && playing && audioBlocked && (
           <button className="pb-sound-off" onClick={resumeAudio} title="The browser paused the sound">
             Sound is off. Click to turn it on
@@ -818,6 +861,15 @@ export function Practice({ song, active }: Props) {
           </Menu>
         </div>
       </div>
+
+      <Takes
+        songId={song.id}
+        recording={recorder.recording}
+        seconds={recorder.seconds}
+        error={recorder.error}
+        freshId={freshTake}
+        onDismissError={recorder.clearError}
+      />
 
       {showHand && handBelow && <div className="hand-below">{handPanel}</div>}
 

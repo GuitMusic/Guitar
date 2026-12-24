@@ -17,6 +17,10 @@ export type IconName =
   | 'climb'
   | 'triad'
   | 'jam'
+  | 'mic'
+  | 'flame'
+  | 'trophy'
+  | 'target'
 
 const DOT = { fill: 'currentColor', stroke: 'none' } as const
 
@@ -106,6 +110,26 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="14" cy="12" r="1.9" {...DOT} />
       <circle cx="8" cy="16" r="1.9" {...DOT} />
       <circle cx="16" cy="16" r="1.9" {...DOT} />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+    </>
+  ),
+  flame: <path d="M12 2.5c1 4 5.5 6 5.5 11a5.5 5.5 0 0 1-11 0c0-2.2 1-3.8 2.2-5 .3 2 1.3 3 2.5 3.3C10.3 9 11 5.5 12 2.5z" />,
+  trophy: (
+    <>
+      <path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0z" />
+      <path d="M7.5 6H4.5a3 3 0 0 0 3 4M16.5 6h3a3 3 0 0 1-3 4M12 13.5V17M8.5 20.5h7l-1-3.5h-5z" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="1.4" {...DOT} />
     </>
   ),
   climb: (
