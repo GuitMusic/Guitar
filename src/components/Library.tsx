@@ -4,6 +4,8 @@ import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ACCEPTED_FILES, songFromAsciiTab, songFromFile } from '../import/importFile'
 import { db } from '../library/db'
 import { BUILT_IN_SONGS, findSong, toOpenSong, type OpenSong } from '../library/songs'
+import { minutesToday, useDailyGoal } from '../progress/goals'
+import { GoalRing } from '../progress/DailyGoal'
 import { localDate, minutesByDay, needsRevisit, streak, summarize, type SongProgress } from '../progress/practiceLog'
 import { activeDays } from '../progress/activity'
 import { COLLECTIONS, collectionOf, groupTunes, type Collection, type Tune } from '../library/collections'
@@ -183,6 +185,8 @@ export function Library({ onOpen, onGo }: Props) {
   const bySong = new Map(progress.map((p) => [p.songId, p]))
   const last = progress[0]
   const days = practice ? streak([...practice, ...activeDays()]) : 0
+  const goal = useDailyGoal()
+  const today = practice ? minutesToday(practice) : 0
   const week = practice ? minutesByDay(practice, 7, localDate()).reduce((a, d) => a + d.minutes, 0) : 0
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null)
@@ -387,7 +391,11 @@ export function Library({ onOpen, onGo }: Props) {
             </svg>
             <b>{days}</b> day{days === 1 ? '' : 's'}
           </span>
-          <span className="stat-pill" title="Minutes played in the last 7 days">
+          <span className={`stat-pill goal-pill${today >= goal ? ' met' : ''}`} title={`Today's goal: ${goal} minutes of songs`}>
+            <GoalRing value={today} of={goal} size={18} stroke={3} />
+            <b>{today}/{goal}</b> min today
+          </span>
+          <span className="stat-pill week-pill" title="Minutes played in the last 7 days">
             <b>{week}</b> min this week
           </span>
         </div>

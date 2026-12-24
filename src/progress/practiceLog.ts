@@ -93,7 +93,11 @@ export const MIN_DAY_SECONDS = 30
  * Days in a row with practice, ending today or yesterday. Rows with `seconds` are song time and
  * count once the day adds up to MIN_DAY_SECONDS; rows without are training days and always count.
  */
-export function streak(rows: { date: string; seconds?: number }[], today = localDate()): number {
+/**
+ * Days that count as practice. Rows with `seconds` are song time and count once the day adds up
+ * to MIN_DAY_SECONDS; rows without are training days and always count.
+ */
+export function practiceDays(rows: { date: string; seconds?: number }[]): Set<string> {
   const songTime = new Map<string, number>()
   const days = new Set<string>()
   for (const r of rows) {
@@ -101,6 +105,12 @@ export function streak(rows: { date: string; seconds?: number }[], today = local
     else songTime.set(r.date, (songTime.get(r.date) ?? 0) + r.seconds)
   }
   for (const [date, seconds] of songTime) if (seconds >= MIN_DAY_SECONDS) days.add(date)
+  return days
+}
+
+/** Days in a row with practice, ending today or yesterday. */
+export function streak(rows: { date: string; seconds?: number }[], today = localDate()): number {
+  const days = practiceDays(rows)
   let d = Date.parse(today)
   if (!days.has(today)) d -= 864e5
   let count = 0
@@ -109,4 +119,19 @@ export function streak(rows: { date: string; seconds?: number }[], today = local
     d -= 864e5
   }
   return count
+}
+
+/** The longest run of days in a row with practice, ever (or only within `year`). */
+export function longestStreak(rows: { date: string; seconds?: number }[], year?: number): number {
+  const days = [...practiceDays(rows)].filter((d) => year === undefined || d.startsWith(`${year}-`)).sort()
+  let best = 0
+  let run = 0
+  let prev = NaN
+  for (const d of days) {
+    const t = Date.parse(d)
+    run = t - prev === 864e5 ? run + 1 : 1
+    best = Math.max(best, run)
+    prev = t
+  }
+  return best
 }

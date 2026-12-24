@@ -9,6 +9,8 @@ const ICONS = {
       <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
     </>
   ),
+  record: <circle cx="12" cy="12" r="6.5" fill="currentColor" />,
+  stop: <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />,
   restart: <path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor" />,
   loop: (
     <path

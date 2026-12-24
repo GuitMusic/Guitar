@@ -46,10 +46,24 @@ export interface PracticeDay {
   bestAccuracy?: number
 }
 
+/** A recording of the player playing a song, made with Record in Practice. Kept on this device only. */
+export interface Take {
+  id: string
+  songId: string
+  title: string
+  createdAt: number
+  /** Length in seconds. */
+  seconds: number
+  /** Playback speed of the song while recording (1 = 100%). */
+  speed: number
+  audio: Blob
+}
+
 class LibraryDb extends Dexie {
   songs!: EntityTable<SongRecord, 'id'>
   settings!: EntityTable<SongSettings, 'songId'>
   practice!: EntityTable<PracticeDay, 'id'>
+  takes!: EntityTable<Take, 'id'>
 
   constructor() {
     super('fingerstyle-trainer')
@@ -61,6 +75,12 @@ class LibraryDb extends Dexie {
       songs: 'id, title, addedAt, lastOpenedAt',
       settings: 'songId',
       practice: 'id, songId, date',
+    })
+    this.version(3).stores({
+      songs: 'id, title, addedAt, lastOpenedAt',
+      settings: 'songId',
+      practice: 'id, songId, date',
+      takes: 'id, songId, createdAt',
     })
   }
 }
