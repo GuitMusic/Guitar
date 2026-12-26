@@ -14,6 +14,7 @@ export type IconName =
   | 'bolt'
   | 'search-dot'
   | 'octave'
+  | 'ear'
   | 'climb'
   | 'triad'
   | 'jam'
@@ -81,6 +82,14 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="10.5" cy="10.5" r="6.5" />
       <path d="m15.5 15.5 5 5" />
       <circle cx="10.5" cy="10.5" r="2.4" {...DOT} />
+    </>
+  ),
+  // an ear, with a small sound wave
+  ear: (
+    <>
+      <path d="M7 9.5a5 5 0 0 1 10 0c0 2.6-1.6 3.6-2.6 4.6-.9.9-1 1.7-1.2 2.9-.3 1.8-1.5 3-3.2 3-1.4 0-2.5-.8-3-2" />
+      <path d="M9.8 10a2.2 2.2 0 0 1 4.4 0c0 1.2-1.1 1.6-1.6 2.4" />
+      <path d="M19.6 7.2c.8 1.4.8 3.2 0 4.6" />
     </>
   ),
   octave: (
