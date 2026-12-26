@@ -6,7 +6,7 @@ import { localDate } from './practiceLog'
  */
 const KEY = 'active-days'
 
-export type Activity = 'notes' | 'games' | 'rhythm' | 'theory' | 'sing'
+export type Activity = 'notes' | 'games' | 'rhythm' | 'theory' | 'sing' | 'ears'
 
 function read(): Record<string, Activity[]> {
   try {
