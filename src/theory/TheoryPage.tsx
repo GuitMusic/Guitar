@@ -7,6 +7,7 @@ import type { FretNote } from '../music/types'
 import { STANDARD_TUNING } from '../music/notes'
 import { Freestyle } from './Freestyle'
 import { TheoryDrills } from './TheoryDrills'
+import { chordById } from '../chords/chords'
 import { chordSound, dot, strum, voice } from './neck'
 import {
   degreeOf,
@@ -67,7 +68,7 @@ const STRING_SETS = [
 ]
 
 /** Scales, triads, the chords of a key, freestyle over a loop, and a quiz: theory on the neck. */
-export function TheoryPage() {
+export function TheoryPage({ onChordShape }: { onChordShape?: () => void } = {}) {
   const [prefs, setPrefsState] = useState<Prefs>(loadPrefs)
   const setPrefs = (p: Partial<Prefs>) => setPrefsState((old) => ({ ...old, ...p }))
   useEffect(() => {
@@ -294,6 +295,21 @@ export function TheoryPage() {
           <p className="hint">
             {shown.name} ({shown.roman}) on the neck: R, 3 and 5 are coloured, the other notes of the key are grey.
           </p>
+          {onChordShape && chordById(shown.name) && (
+            <button
+              className="theory-chord-link"
+              onClick={() => {
+                try {
+                  localStorage.setItem('chords-open', shown.name)
+                } catch {
+                  // opens Chords without the card
+                }
+                onChordShape()
+              }}
+            >
+              How to fret {shown.name}: chord diagram
+            </button>
+          )}
           <h2>Progressions</h2>
           <div className="progressions">
             {progressions.map((p) => {
