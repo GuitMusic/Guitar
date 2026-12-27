@@ -3979,6 +3979,9 @@ button.chip.active {
 .cd-f4 {
   fill: var(--f4);
 }
+.cd-f5 {
+  fill: var(--text-2);
+}
 .cd-finger {
   fill: #fff;
   font-size: 11px;
@@ -8869,4 +8872,330 @@ main h1:not(.display) {
 .interval-review button span {
   color: var(--text-2);
   font-size: 0.8rem;
+}
+
+/* ---------- Chords page ---------- */
+.chords-page {
+  max-width: 1000px;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+}
+.chords-page .tn-card h2 {
+  margin: 0;
+}
+.chord-diagram.big {
+  width: 170px;
+  flex: none;
+}
+.chords-page button:has(> .pb-icon),
+.ch-sheet button:has(> .pb-icon) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.ch-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface));
+}
+.ch-next-text {
+  display: grid;
+  gap: 8px;
+}
+.ch-next-text h2 {
+  font-size: 2rem;
+}
+.ch-next-text p {
+  margin: 0;
+  color: var(--text-2);
+}
+.ch-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.ch-next-diagram {
+  flex: none;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+}
+.ch-legend {
+  margin: 0 4px;
+}
+.ch-stage-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+.ch-stage-head .hint {
+  margin: 4px 0 0;
+}
+.ch-stage-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.ch-stage-count {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-2);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.ch-stage-count.done {
+  color: #fff;
+  background: var(--f2);
+}
+.ch-grid .tn-chord {
+  position: relative;
+}
+.ch-order {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.ch-check {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--f2);
+}
+.tn-chord.learned {
+  border-color: color-mix(in srgb, var(--f2) 45%, var(--border));
+}
+.tn-chord.is-next {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.ch-sheet {
+  max-width: 560px;
+}
+.ch-sheet-body {
+  display: grid;
+  gap: 10px;
+}
+.ch-sheet-top {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.ch-sheet-side {
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.ch-why {
+  margin: 0;
+}
+.ch-learned {
+  justify-self: start;
+}
+.ch-learned.on {
+  color: #fff;
+  background: var(--f2);
+  border-color: var(--f2);
+}
+.ch-h3 {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.ch-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+}
+.ch-tip {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+  font-size: 0.92rem;
+}
+.ch-tones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ch-tone {
+  display: grid;
+  justify-items: center;
+  min-width: 46px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.ch-tone small {
+  color: var(--text-2);
+  font-weight: 700;
+}
+.ch-tone.root {
+  border-color: var(--accent);
+}
+.ch-subhead {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.ch-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ch-key {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+.ch-key strong {
+  font-size: 1.05rem;
+}
+.ch-key span {
+  font-size: 0.78rem;
+  color: var(--text-2);
+}
+.ch-theory-links {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ch-theory-links button,
+.theory-chord-link {
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+.theory-chord-link {
+  margin-top: 4px;
+}
+.ch-prog-group {
+  display: grid;
+  gap: 12px;
+}
+.ch-group-title {
+  margin: 8px 4px 0;
+}
+.ch-prog-group > .hint {
+  margin: 0 4px;
+}
+.ch-prog h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.ch-prog .hint {
+  margin: 6px 0 10px;
+}
+.ch-roman {
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+.ch-prog.playing {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+.ch-bars {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ch-bars.many {
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+@media (min-width: 700px) {
+  .ch-bars.many {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.ch-bars button {
+  width: 100%;
+  padding: 10px 4px;
+  border-radius: 10px;
+  font-weight: 750;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: background 0.12s, color 0.12s;
+}
+.ch-bars li.now button {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ch-prog-shapes {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+.ch-prog-shapes .chord-diagram {
+  width: 100px;
+}
+.ch-prog-controls {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ch-prog-controls .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 520px) {
+  .ch-next {
+    padding: 16px;
+  }
+  .ch-next-text h2 {
+    font-size: 1.6rem;
+  }
+  .ch-next .chord-diagram.big {
+    width: 120px;
+  }
+  .ch-sheet-top .chord-diagram.big {
+    width: 140px;
+  }
+}
+@media (max-width: 520px) {
+  .ch-prog-shapes {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px;
+  }
+  .ch-prog-shapes .tn-chord {
+    padding: 8px 4px 10px;
+  }
+  .ch-prog-shapes .chord-diagram {
+    width: 84px;
+  }
 }

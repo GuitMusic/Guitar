@@ -11,7 +11,7 @@ const ROWS = 4
  * with the finger number inside. Left-handed players see it mirrored, the way their
  * own guitar looks when they face it, with the low string on the right.
  */
-export function ChordDiagram({ chord, leftHanded }: { chord: ChordShape; leftHanded: boolean }) {
+export function ChordDiagram({ chord, leftHanded, className }: { chord: ChordShape; leftHanded: boolean; className?: string }) {
   const fretted = chord.frets.filter((f): f is number => f !== null && f > 0)
   const high = fretted.length ? Math.max(...fretted) : 0
   // Start at the nut when the shape fits in the first frets, otherwise at its lowest fret
@@ -23,15 +23,21 @@ export function ChordDiagram({ chord, leftHanded }: { chord: ChordShape; leftHan
   const y = (fret: number) => TOP + FRET_GAP * (fret - start) + FRET_GAP / 2
   // A barre: the same finger on the same fret across several strings
   const barres = new Map<string, number[]>()
+  // A full barre also presses strings that other fingers fret higher, so it spans from the
+  // first string it holds to the 1st string
+  if (chord.barre) {
+    const first = chord.frets.findIndex((f, i) => f === chord.barre && chord.fingers[i] === 1)
+    if (first >= 0) barres.set(`1:${chord.barre}`, Array.from({ length: 6 - first }, (_, k) => first + k))
+  }
   chord.frets.forEach((f, i) => {
-    if (f && chord.fingers[i]) {
+    if (f && chord.fingers[i] && !(chord.barre && chord.fingers[i] === 1 && f === chord.barre)) {
       const k = `${chord.fingers[i]}:${f}`
       barres.set(k, [...(barres.get(k) ?? []), i])
     }
   })
 
   return (
-    <svg className="chord-diagram" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${chord.name} chord`}>
+    <svg className={className ? `chord-diagram ${className}` : 'chord-diagram'} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${chord.name} chord`}>
       {/* nut or position number */}
       {start === 1 ? (
         <rect x={LEFT - 1} y={TOP - 4} width={STRING_GAP * 5 + 2} height={5} rx={1.5} className="cd-nut" />
@@ -67,7 +73,7 @@ export function ChordDiagram({ chord, leftHanded }: { chord: ChordShape; leftHan
           <g key={`d${i}`}>
             <circle cx={x(i)} cy={y(f)} r={8} className={`cd-dot cd-f${chord.fingers[i]}`} />
             <text x={x(i)} y={y(f) + 3.5} className="cd-finger" textAnchor="middle">
-              {chord.fingers[i]}
+              {chord.fingers[i] === 5 ? 'T' : chord.fingers[i]}
             </text>
           </g>
         ) : null,

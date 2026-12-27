@@ -7,8 +7,10 @@ export interface ChordShape {
   name: string
   /** Frets from string 6 to string 1; null = don't play that string */
   frets: (number | null)[]
-  /** Fretting fingers from string 6 to string 1: 1 = index … 4 = little, 0 = open or muted */
+  /** Fretting fingers from string 6 to string 1: 1 = index … 4 = little, 5 = thumb, 0 = open or muted */
   fingers: number[]
+  /** Fret of a full index-finger barre, drawn as one bar over every string it holds down */
+  barre?: number
   /** Pitch classes the shape must sound (root first), for the test that checks every shape */
   tones: string[]
   tip?: string
