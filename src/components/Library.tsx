@@ -13,7 +13,7 @@ import { coverHue, SongCover } from './SongCover'
 
 export { SongCover }
 
-export type ShortcutPage = 'tunings' | 'quiz' | 'theory' | 'ears' | 'jam' | 'tools' | 'progress'
+export type ShortcutPage = 'tunings' | 'quiz' | 'theory' | 'ears' | 'jam' | 'solo' | 'chords' | 'tools' | 'progress'
 
 interface Props {
   onOpen: (song: OpenSong) => void
@@ -154,6 +154,8 @@ const SHORTCUTS: { page: ShortcutPage; title: string; sub: string; icon: IconNam
   { page: 'quiz', title: 'Note finder', sub: 'Learn the neck, games', icon: 'fretboard', tone: 'violet' },
   { page: 'ears', title: 'Intervals', sub: 'Train your ears, play by ear', icon: 'ear', tone: 'sky' },
   { page: 'jam', title: 'Pentatonic jam', sub: 'Five notes and a band', icon: 'jam', tone: 'lime' },
+  { page: 'solo', title: 'Soloing lessons', sub: 'Animated lead lines', icon: 'solo', tone: 'amber' },
+  { page: 'chords', title: 'Chords', sub: 'Shapes and progressions', icon: 'guitar', tone: 'rose' },
   { page: 'theory', title: 'Theory', sub: 'Scales, chords, freestyle', icon: 'triad', tone: 'amber' },
   { page: 'tunings', title: 'DADGAD & Open D', sub: 'Lessons, chords, songs', icon: 'headstock', tone: 'rose' },
   { page: 'tools', title: 'Tools', sub: 'Tuner, timing, singing', icon: 'metronome', tone: 'teal' },

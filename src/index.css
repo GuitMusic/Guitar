@@ -9293,3 +9293,577 @@ main h1:not(.display) {
     font-size: 0.92rem;
   }
 }
+
+/* ---- Soloing lessons (Learn > Solo) ---- */
+.home .shortcuts {
+  /* eight shortcuts: two even rows of four */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.solo {
+  --solo-now: #ffd27a;
+  --hue-0: #5ec8ff;
+  --hue-1: #7bd88f;
+  --hue-2: #ff6b9a;
+  --hue-3: #a78bfa;
+  --hue-4: #ffc35c;
+}
+.solo .hue-0 { --h: var(--hue-0); }
+.solo .hue-1 { --h: var(--hue-1); }
+.solo .hue-2 { --h: var(--hue-2); }
+.solo .hue-3 { --h: var(--hue-3); }
+.solo .hue-4 { --h: var(--hue-4); }
+.solo-lessons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.solo-lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 18px;
+}
+.solo-lesson strong {
+  display: block;
+  font-size: 0.95rem;
+}
+.solo-lesson small {
+  display: block;
+  color: var(--text-2);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+.solo-lesson-no {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-weight: 750;
+  color: #111;
+  background: var(--h);
+  opacity: 0.55;
+}
+.solo-lesson.active {
+  border-color: var(--h);
+  box-shadow: 0 0 0 1px var(--h) inset;
+}
+.solo-lesson.active .solo-lesson-no {
+  opacity: 1;
+}
+@media (max-width: 640px) {
+  .solo-lessons {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -14px 12px;
+    padding: 2px 14px;
+  }
+  .solo-lesson {
+    flex: 0 0 78%;
+  }
+}
+.solo-scenes {
+  list-style: none;
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.solo-scenes button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 7px 12px;
+  border-radius: 14px;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.solo-scenes button small {
+  font-size: 0.68rem;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.solo-scenes button.active {
+  background: var(--sel-bg, var(--surface-2));
+  border-color: var(--text-2);
+}
+.solo-stage {
+  position: relative;
+  border-radius: 22px;
+  padding: 18px 0 10px;
+  color: #f3eee8;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 170, 90, 0.13), transparent 60%),
+    linear-gradient(180deg, #17120f, #0d0b0a);
+  overflow: hidden;
+}
+.solo-title {
+  text-align: center;
+  padding: 0 14px;
+}
+.solo-tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #241405;
+  background: linear-gradient(180deg, #ffd27a, #f3a64b);
+}
+.solo-title h2 {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 4.6vw, 2rem);
+  line-height: 1.1;
+  margin: 8px 0 4px;
+  color: #fff3dc;
+}
+.solo-sub {
+  margin: 0;
+  color: #ffc069;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.solo-key {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: rgba(243, 238, 232, 0.55);
+}
+.solo-caption {
+  text-align: center;
+  margin: 2px 14px 0;
+  min-height: 1.4em;
+  font-size: 0.88rem;
+  color: rgba(243, 238, 232, 0.85);
+}
+
+/* the neck */
+.solo-neck {
+  margin-top: 10px;
+}
+.solo-neck svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.solo-cam {
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.solo-inlay {
+  fill: rgba(255, 240, 220, 0.12);
+}
+.solo-wire {
+  stroke: #8d8a86;
+  stroke-width: 2.2;
+  opacity: 0.75;
+}
+.solo-nut {
+  fill: #e8dfcd;
+}
+.solo-string {
+  stroke: #cfc6b8;
+  opacity: 0.55;
+}
+.solo-fretno {
+  text-anchor: middle;
+  font-size: 12px;
+  fill: rgba(243, 238, 232, 0.35);
+}
+.solo-fretno.on {
+  fill: rgba(243, 238, 232, 0.7);
+  font-weight: 700;
+}
+.solo-lane {
+  fill: var(--h);
+  opacity: 0.26;
+}
+.solo-shape-tag rect {
+  fill: var(--h);
+  opacity: 0.85;
+}
+.solo-shape-tag text {
+  text-anchor: middle;
+  font-size: 11px;
+  font-weight: 700;
+  fill: #16110d;
+}
+.solo-dot {
+  cursor: pointer;
+}
+.solo-dot circle {
+  fill: #2b2522;
+  stroke: var(--h, #8a817a);
+  stroke-width: 2;
+  transition: opacity 0.3s, fill 0.3s;
+}
+.solo-dot text {
+  text-anchor: middle;
+  font-size: 12.5px;
+  font-weight: 700;
+  fill: #e9e2da;
+  pointer-events: none;
+}
+.solo-dot.root circle {
+  fill: #f39a3d;
+  stroke: #ffd09a;
+}
+.solo-dot.root text {
+  fill: #2a1405;
+}
+.solo-dot.extra circle {
+  fill: #2f6fe0;
+  stroke: #9cc2ff;
+}
+.solo-dot.chord circle {
+  fill: #3a3230;
+  stroke: #e9e2da;
+  stroke-dasharray: 3 3;
+}
+.solo-dot.was-1 circle {
+  stroke: var(--solo-now);
+  stroke-width: 3;
+}
+.solo-dot.was-2 circle {
+  stroke: rgba(255, 210, 122, 0.55);
+  stroke-width: 2.5;
+}
+.solo-dot.ringed circle {
+  stroke: var(--solo-now);
+  stroke-width: 3.5;
+}
+.solo-trail {
+  stroke: var(--solo-now);
+  stroke-linecap: round;
+  stroke-width: 4;
+  animation: solo-draw 0.25s ease-out;
+}
+.solo-trail.age-1 {
+  opacity: 0.5;
+  stroke-width: 3;
+}
+.solo-trail.age-2 {
+  opacity: 0.28;
+  stroke-width: 2.5;
+}
+.solo-trail.age-3 {
+  opacity: 0.14;
+  stroke-width: 2;
+}
+@keyframes solo-draw {
+  from {
+    stroke-dasharray: 0 400;
+  }
+  to {
+    stroke-dasharray: 400 0;
+  }
+}
+.solo-now-dot {
+  fill: #fff6e6;
+  stroke: var(--solo-now);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px rgba(255, 210, 122, 0.9));
+}
+.solo-now text {
+  text-anchor: middle;
+  font-size: 14px;
+  font-weight: 800;
+  fill: #1d1206;
+}
+.solo-now {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: solo-pop 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.solo-now-glow {
+  animation: solo-glow 0.6s ease-out;
+}
+@keyframes solo-pop {
+  from {
+    transform: scale(0.7);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes solo-glow {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+.solo-tech text {
+  text-anchor: middle;
+  font-size: 11.5px;
+  font-weight: 800;
+  fill: var(--solo-now);
+}
+.solo-arc,
+.solo-wave {
+  fill: none;
+  stroke: var(--solo-now);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.solo-slide {
+  stroke: #fff6e6;
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.solo-tech {
+  animation: solo-fade-in 0.2s ease-out;
+}
+@keyframes solo-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* rhythm meter and picking groups */
+.solo-rhythm {
+  margin: 10px 14px 0;
+  text-align: center;
+}
+.solo-per {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 12px;
+  font-weight: 750;
+  font-size: 1.05rem;
+  color: rgba(243, 238, 232, 0.35);
+}
+.solo-per span.on {
+  color: #ffc069;
+}
+.solo-beats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.solo-beat {
+  display: flex;
+  gap: 3px;
+}
+.solo-beat i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(243, 238, 232, 0.18);
+  transition: background 0.15s;
+}
+.solo-beat i.past {
+  background: rgba(255, 192, 105, 0.45);
+}
+.solo-beat i.now {
+  background: #ffd27a;
+  box-shadow: 0 0 8px #ffd27a;
+}
+.solo-picks {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 8px 10px 0;
+}
+.solo-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 30px;
+  font-size: 0.8rem;
+  color: rgba(243, 238, 232, 0.6);
+}
+.solo-pick b {
+  color: #ffc069;
+  height: 1em;
+  line-height: 1;
+}
+.solo-pick span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.solo-pick.accent span {
+  border-color: #ffc069;
+}
+.solo-pick.now span {
+  background: #fff6e6;
+  color: #1d1206;
+  box-shadow: 0 0 10px rgba(255, 210, 122, 0.8);
+}
+.solo-pick small {
+  font-size: 0.66rem;
+  opacity: 0.6;
+}
+.solo-pick.onbeat small {
+  opacity: 1;
+}
+
+/* chord cards */
+.solo-cards {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 10px 0;
+}
+.solo-chord {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f3eee8;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.solo-chord.on {
+  border-color: #ffc069;
+  background: rgba(255, 192, 105, 0.14);
+  transform: translateY(-2px);
+}
+.solo-chord-name {
+  font-weight: 750;
+  font-size: 0.85rem;
+}
+.solo-chord-name small {
+  color: #ffc069;
+  font-size: 0.7rem;
+}
+.solo-mini {
+  max-width: 100%;
+  height: auto;
+}
+.solo-mini-fret {
+  stroke: rgba(255, 255, 255, 0.25);
+}
+.solo-mini-string {
+  stroke: rgba(255, 255, 255, 0.4);
+}
+.solo-mini-dot {
+  fill: #ffc069;
+}
+.solo-chord.on .solo-mini-dot {
+  fill: #fff6e6;
+}
+.solo-mini-fretno {
+  font-size: 7px;
+  fill: rgba(255, 255, 255, 0.5);
+}
+
+/* transport */
+.solo-transport {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.solo-play {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: #fff;
+  background: var(--accent);
+  border: none;
+  box-shadow: 0 6px 20px rgba(255, 122, 69, 0.35);
+}
+.solo-play.on {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: none;
+}
+.solo-step {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.solo-count {
+  font-size: 0.82rem;
+  color: var(--text-2);
+  min-width: 92px;
+}
+.solo-speed {
+  flex: 1 1 200px;
+}
+.solo-options {
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .solo-stage {
+    margin: 0 -10px;
+    border-radius: 18px;
+  }
+  .solo-cards {
+    gap: 5px;
+  }
+  .solo-chord {
+    padding: 4px 3px 3px;
+  }
+  .solo-mini {
+    width: 56px;
+  }
+  .solo-pick {
+    min-width: 0;
+    flex: 1;
+  }
+  .solo-transport {
+    justify-content: center;
+  }
+  .solo-count {
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .solo-cam,
+  .solo-now,
+  .solo-now-glow,
+  .solo-trail,
+  .solo-tech {
+    transition: none;
+    animation: none;
+  }
+}
+@media (max-width: 520px) {
+  /* seven Learn pages: let the row scroll sideways instead of cutting the last one off */
+  .learn-switch {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .learn-switch::-webkit-scrollbar {
+    display: none;
+  }
+  .learn-switch button {
+    flex: 1 0 auto;
+    padding: 8px 9px;
+  }
+}
