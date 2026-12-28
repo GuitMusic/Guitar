@@ -7,6 +7,7 @@ import type { FretNote } from '../music/types'
 import { STANDARD_TUNING } from '../music/notes'
 import { Freestyle } from './Freestyle'
 import { TheoryDrills } from './TheoryDrills'
+import { Modes } from './Modes'
 import { chordById } from '../chords/chords'
 import { chordSound, dot, strum, voice } from './neck'
 import {
@@ -29,7 +30,7 @@ import {
   type KeyMode,
 } from './theory'
 
-type Tab = 'scale' | 'triads' | 'chords' | 'freestyle' | 'test'
+type Tab = 'scale' | 'modes' | 'triads' | 'chords' | 'freestyle' | 'test'
 
 interface Prefs {
   tab: Tab
@@ -40,9 +41,11 @@ interface Prefs {
   stringSet: number
   chord: number
   progression: string
+  modeIdx: number
+  modeView: 'stairs' | 'lined'
 }
 
-const DEFAULTS: Prefs = { tab: 'scale', tonic: 7, mode: 'major', labels: 'names', box: -1, stringSet: 3, chord: 1, progression: 'pop' }
+const DEFAULTS: Prefs = { tab: 'scale', tonic: 7, mode: 'major', labels: 'names', box: -1, stringSet: 3, chord: 1, progression: 'pop', modeIdx: 1, modeView: 'stairs' }
 
 function loadPrefs(): Prefs {
   try {
@@ -54,6 +57,7 @@ function loadPrefs(): Prefs {
 
 const TABS: { id: Tab; label: string; short?: string }[] = [
   { id: 'scale', label: 'Scale' },
+  { id: 'modes', label: 'Modes' },
   { id: 'triads', label: 'Triads' },
   { id: 'chords', label: 'Chords in a key', short: 'Chords' },
   { id: 'freestyle', label: 'Freestyle', short: 'Free' },
@@ -154,7 +158,7 @@ export function TheoryPage({ onChordShape }: { onChordShape?: () => void } = {})
     <div className="theory">
       <div className="theory-head">
         <h1>Theory</h1>
-        <p className="hint">Scales, triads and the chords of a key, shown on your neck. Learn how songs are built, then improvise over a loop.</p>
+        <p className="hint">Scales, modes, triads and the chords of a key, shown on your neck. Learn how songs are built, then improvise over a loop.</p>
       </div>
       <div className="segmented quiz-tabs" role="tablist">
         {TABS.map((t) => (
@@ -171,7 +175,7 @@ export function TheoryPage({ onChordShape }: { onChordShape?: () => void } = {})
         ))}
       </div>
 
-      {prefs.tab !== 'test' && keyPicker}
+      {prefs.tab !== 'test' && prefs.tab !== 'modes' && keyPicker}
 
       {prefs.tab === 'scale' && (
         <section className="theory-section">
@@ -225,6 +229,10 @@ export function TheoryPage({ onChordShape }: { onChordShape?: () => void } = {})
           </NeckScroll>
           <p className="hint">Tap a dot to hear it. Play the scale slowly in one box, up and down, saying the numbers out loud.</p>
         </section>
+      )}
+
+      {prefs.tab === 'modes' && (
+        <Modes tuning={tuning} root={prefs.tonic} mode={prefs.modeIdx} view={prefs.modeView} labels={prefs.labels} options={fbOptions} onChange={setPrefs} />
       )}
 
       {prefs.tab === 'triads' && (

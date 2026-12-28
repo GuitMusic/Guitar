@@ -57,3 +57,25 @@ describe('triad shapes', () => {
     expect(scaleBoxes(STANDARD_TUNING, { tonic: 7, mode: 'major' })[0]).toEqual({ label: 'Root on string 6, fret 3', from: 2, to: 6 })
   })
 })
+
+import { MODES, modeDegrees, modeNames, modeSteps, parentMajor } from './modes'
+
+describe('modes', () => {
+  it('rotates the major pattern', () => {
+    expect(MODES.map((m) => modeSteps(m).join(''))).toEqual(['WWHWWWH', 'WHWWWHW', 'HWWWHWW', 'WWWHWWH', 'WWHWWHW', 'WHWWHWW', 'HWWHWWW'])
+  })
+  it('labels degrees against major', () => {
+    expect(modeDegrees(MODES[1])).toEqual(['1', '2', 'b3', '4', '5', '6', 'b7'])
+    expect(modeDegrees(MODES[3])).toEqual(['1', '2', '3', '#4', '5', '6', '7'])
+    expect(modeDegrees(MODES[6])).toEqual(['1', 'b2', 'b3', '4', 'b5', 'b6', 'b7'])
+  })
+  it('spells and finds the parent key', () => {
+    expect(modeNames(2, MODES[1])).toEqual(['D', 'E', 'F', 'G', 'A', 'B', 'C'])
+    expect(parentMajor(2, MODES[1]).name).toBe('C')
+    expect(modeNames(4, MODES[2])).toEqual(['E', 'F', 'G', 'A', 'B', 'C', 'D'])
+    expect(modeNames(10, MODES[4])).toEqual(['Bb', 'C', 'D', 'Eb', 'F', 'G', 'Ab'])
+    expect(parentMajor(10, MODES[4]).name).toBe('Eb')
+    expect(modeNames(6, MODES[3])).toEqual(['Gb', 'Ab', 'Bb', 'C', 'Db', 'Eb', 'F'])
+    for (const m of MODES) for (let r = 0; r < 12; r++) expect(new Set(modeNames(r, m).map((n) => n[0])).size).toBe(7)
+  })
+})
