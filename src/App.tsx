@@ -19,6 +19,7 @@ const Practice = lazy(() => loadPractice().then((m) => ({ default: m.Practice })
 // The other pages load when first opened, so Home starts with only what it shows
 const NoteQuiz = lazy(() => import('./quiz/NoteQuiz').then((m) => ({ default: m.NoteQuiz })))
 const JamPage = lazy(() => import('./jam/JamPage').then((m) => ({ default: m.JamPage })))
+const SoloPage = lazy(() => import('./solo/SoloPage').then((m) => ({ default: m.SoloPage })))
 const ChordsPage = lazy(() => import('./chords/ChordsPage').then((m) => ({ default: m.ChordsPage })))
 const TheoryPage = lazy(() => import('./theory/TheoryPage').then((m) => ({ default: m.TheoryPage })))
 const IntervalsPage = lazy(() => import('./ear/IntervalsPage').then((m) => ({ default: m.IntervalsPage })))
@@ -26,25 +27,26 @@ const TuningsPage = lazy(() => import('./tunings/TuningsPage').then((m) => ({ de
 const ToolsPage = lazy(() => import('./tools/ToolsPage').then((m) => ({ default: m.ToolsPage })))
 const Progress = lazy(() => import('./progress/Progress').then((m) => ({ default: m.Progress })))
 
-type Page = 'library' | 'practice' | 'tunings' | 'quiz' | 'chords' | 'theory' | 'ears' | 'jam' | 'progress' | 'tools'
+type Page = 'library' | 'practice' | 'tunings' | 'quiz' | 'chords' | 'theory' | 'ears' | 'jam' | 'solo' | 'progress' | 'tools'
 
-const PAGES: Page[] = ['library', 'practice', 'tunings', 'quiz', 'chords', 'theory', 'ears', 'jam', 'progress', 'tools']
+const PAGES: Page[] = ['library', 'practice', 'tunings', 'quiz', 'chords', 'theory', 'ears', 'jam', 'solo', 'progress', 'tools']
 
-// Note finder, Chords, Theory, Intervals, Jam and Tunings share one Learn tab, which reopens the one used last
-type LearnPage = 'quiz' | 'chords' | 'theory' | 'ears' | 'jam' | 'tunings'
+// Note finder, Chords, Theory, Intervals, Jam, Solo and Tunings share one Learn tab, which reopens the one used last
+type LearnPage = 'quiz' | 'chords' | 'theory' | 'ears' | 'jam' | 'solo' | 'tunings'
 const LEARN: { page: LearnPage; label: string }[] = [
   { page: 'quiz', label: 'Note finder' },
   { page: 'chords', label: 'Chords' },
   { page: 'theory', label: 'Theory' },
   { page: 'ears', label: 'Intervals' },
   { page: 'jam', label: 'Jam' },
+  { page: 'solo', label: 'Solo' },
   { page: 'tunings', label: 'Tunings' },
 ]
-const isLearn = (p: Page): p is LearnPage => p === 'quiz' || p === 'chords' || p === 'theory' || p === 'ears' || p === 'jam' || p === 'tunings'
+const isLearn = (p: Page): p is LearnPage => p === 'quiz' || p === 'chords' || p === 'theory' || p === 'ears' || p === 'jam' || p === 'solo' || p === 'tunings'
 function lastLearn(): LearnPage {
   try {
     const p = localStorage.getItem('learn-page')
-    return p === 'chords' || p === 'theory' || p === 'ears' || p === 'jam' || p === 'tunings' ? p : 'quiz'
+    return p === 'chords' || p === 'theory' || p === 'ears' || p === 'jam' || p === 'solo' || p === 'tunings' ? p : 'quiz'
   } catch {
     return 'quiz'
   }
@@ -124,7 +126,7 @@ export default function App() {
     // Fetch the other pages once Home is up, so they open instantly and work offline
     const preload = () => {
       void loadPractice().catch(() => {})
-      for (const load of [() => import('./quiz/NoteQuiz'), () => import('./chords/ChordsPage'), () => import('./theory/TheoryPage'), () => import('./ear/IntervalsPage'), () => import('./jam/JamPage'), () => import('./tunings/TuningsPage'), () => import('./tools/ToolsPage'), () => import('./progress/Progress')])
+      for (const load of [() => import('./quiz/NoteQuiz'), () => import('./chords/ChordsPage'), () => import('./theory/TheoryPage'), () => import('./ear/IntervalsPage'), () => import('./jam/JamPage'), () => import('./solo/SoloPage'), () => import('./tunings/TuningsPage'), () => import('./tools/ToolsPage'), () => import('./progress/Progress')])
         void load().catch(() => {})
     }
     const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }
@@ -150,8 +152,15 @@ export default function App() {
       <span>{label}</span>
     </button>
   )
+  const learnRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    // on a phone the row scrolls sideways: keep the open page's tab in view
+    const row = learnRef.current
+    const tab = row?.querySelector<HTMLElement>('.active')
+    if (row && tab && row.scrollWidth > row.clientWidth) row.scrollLeft += tab.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - tab.offsetWidth) / 2
+  }, [page])
   const learnSwitch = (
-    <div className="learn-switch segmented" role="tablist" aria-label="Learn">
+    <div className="learn-switch segmented" role="tablist" aria-label="Learn" ref={learnRef}>
       {LEARN.map((l) => (
         <button key={l.page} role="tab" aria-selected={page === l.page} className={page === l.page ? 'active' : ''} onClick={() => setPage(l.page)}>
           {l.label}
@@ -282,6 +291,7 @@ export default function App() {
           {page === 'theory' && <TheoryPage onChordShape={() => setPage('chords')} />}
           {page === 'ears' && <IntervalsPage />}
           {page === 'jam' && <JamPage />}
+          {page === 'solo' && <SoloPage />}
           {page === 'progress' && (
             <Progress
               onOpen={(s) => {

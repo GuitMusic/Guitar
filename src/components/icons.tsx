@@ -18,6 +18,7 @@ export type IconName =
   | 'climb'
   | 'triad'
   | 'jam'
+  | 'solo'
   | 'mic'
   | 'flame'
   | 'trophy'
@@ -119,6 +120,17 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="14" cy="12" r="1.9" {...DOT} />
       <circle cx="8" cy="16" r="1.9" {...DOT} />
       <circle cx="16" cy="16" r="1.9" {...DOT} />
+    </>
+  ),
+  // a lick: notes joined by a line that climbs the neck
+  solo: (
+    <>
+      <path d="M3 7h18M3 12h18M3 17h18" strokeOpacity="0.35" />
+      <path d="M6 17 10.5 12 14 12 18.5 7" />
+      <circle cx="6" cy="17" r="1.9" {...DOT} />
+      <circle cx="10.5" cy="12" r="1.9" {...DOT} />
+      <circle cx="14" cy="12" r="1.9" {...DOT} />
+      <circle cx="18.5" cy="7" r="2.4" {...DOT} />
     </>
   ),
   mic: (

@@ -155,6 +155,53 @@ function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
   return entry
 }
 
+/**
+ * Pitch changes while a plucked note rings, for lead guitar: slides (fret by fret), bends
+ * (a smooth push up) and vibrato (a gentle wobble). Times are on the audio clock.
+ */
+export interface PitchMoves {
+  /** Slide to a new pitch, `semis` from the plucked note, passing each fret on the way. */
+  slides?: { at: number; semis: number; time: number }[]
+  /** Push the string up `semis` semitones over `time` seconds. */
+  bends?: { at: number; semis: number; time: number }[]
+  /** Vibrato from this time to the end of the note. */
+  vibrato?: number
+}
+
+function bendRate(p: AudioParam, rate: number, t: number, end: number, moves: PitchMoves) {
+  const r = (semis: number) => rate * Math.pow(2, semis / 12)
+  type Pt = { at: number; semis: number; step?: boolean }
+  const pts: Pt[] = []
+  let cur = 0
+  const events = [...(moves.slides ?? []).map((m) => ({ ...m, slide: true })), ...(moves.bends ?? []).map((m) => ({ ...m, slide: false }))].sort((a, b) => a.at - b.at)
+  for (const m of events) {
+    const to = m.semis
+    if (m.slide) {
+      const n = Math.abs(to - cur)
+      for (let k = 1; k <= n; k++) pts.push({ at: m.at + (m.time * k) / Math.max(1, n), semis: cur + Math.sign(to - cur) * k, step: true })
+    } else {
+      pts.push({ at: m.at, semis: cur }, { at: m.at + m.time, semis: to })
+    }
+    cur = to
+  }
+  p.setValueAtTime(rate, t)
+  let last = 0
+  for (const pt of pts) {
+    if (pt.step) p.setValueAtTime(r(pt.semis), pt.at)
+    else p.linearRampToValueAtTime(r(pt.semis), pt.at)
+    last = pt.semis
+  }
+  if (moves.vibrato !== undefined && moves.vibrato < end) {
+    // about 5.5 wobbles a second, a quarter of a semitone deep, growing in
+    const half = 1 / 11
+    let k = 0
+    for (let at = moves.vibrato; at < end; at += half, k++) {
+      const depth = Math.min(1, (at - moves.vibrato) / 0.4) * 0.25
+      p.linearRampToValueAtTime(r(last + (k % 2 ? depth : -depth * 0.3)), at + half)
+    }
+  }
+}
+
 /** Plays a plucked guitar note at a time on the audio clock (see audioNow), e.g. for a backing loop. */
 export function playToneAt(midi: number, t: number, seconds = 1.6, volume = 0.5): void {
   const ctx = sharedAudioContext()
@@ -162,11 +209,12 @@ export function playToneAt(midi: number, t: number, seconds = 1.6, volume = 0.5)
 }
 
 /** Schedules one plucked note into any audio context (also used to render samples offline). */
-export function pluckInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, t: number, seconds = 1.6, volume = 0.5): void {
+export function pluckInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, t: number, seconds = 1.6, volume = 0.5, moves?: PitchMoves): void {
   const { buffer, rate } = pluck(ctx, midi, Math.round(seconds * 10) / 10)
   const src = ctx.createBufferSource()
   src.buffer = buffer
   src.playbackRate.value = rate
+  if (moves) bendRate(src.playbackRate, rate, t, t + seconds, moves)
   const f0 = midiToFrequency(midi)
   // A classical guitar body: highs rolled off early (a nylon string has few of them) ...
   const tone = ctx.createBiquadFilter()
