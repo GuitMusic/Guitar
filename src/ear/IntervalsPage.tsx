@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { audioNow, listenForPitch, micErrorMessage, playChime, playToneAt, type PitchListener } from '../audio/pitch'
+import { listenForPitch, micErrorMessage, playChime, pluckInto, type PitchListener } from '../audio/pitch'
+import { sharedAudioContext } from '../audio/unlock'
 import { DIFFICULTY_LABELS, DifficultySlider, loadDifficulty, saveDifficulty, type Difficulty } from '../components/DifficultySlider'
 import { Fretboard, type FretMark } from '../components/Fretboard'
 import { useFretboardView } from '../components/fretboardView'
@@ -79,11 +80,35 @@ function remember(key: string, v: string): void {
   }
 }
 
+/** The notes playing now, so a new interval can cut off the tail of the last one. */
+let voice: GainNode | null = null
+
+/**
+ * Plays notes on their own bus, after fading out whatever is still ringing: the tail of the
+ * last interval must never blend into the next one, or the ear compares the wrong notes.
+ */
+function playNotes(notes: { midi: number; at: number }[]): void {
+  const ctx = sharedAudioContext()
+  const now = ctx.currentTime
+  if (voice) {
+    const old = voice
+    old.gain.setValueAtTime(old.gain.value, now)
+    old.gain.linearRampToValueAtTime(0, now + 0.04)
+    window.setTimeout(() => old.disconnect(), 200)
+  }
+  const bus = ctx.createGain()
+  bus.connect(ctx.destination)
+  voice = bus
+  const t = now + 0.06
+  for (const n of notes) pluckInto(ctx, bus, n.midi, t + n.at, 1.6, 0.45)
+}
+
 /** Plays two notes, one after the other or together. Returns how long it takes, in seconds. */
 function playPair(a: number, b: number, together: boolean): number {
-  const t = audioNow() + 0.05
-  playToneAt(a, t, 1.6, 0.45)
-  playToneAt(b, together ? t : t + GAP, 1.6, 0.45)
+  playNotes([
+    { midi: a, at: 0 },
+    { midi: b, at: together ? 0 : GAP },
+  ])
   return together ? 1.3 : GAP + 1.3
 }
 
@@ -159,7 +184,7 @@ export function IntervalsPage() {
   /** In Play it back, the app plays the first note only; you play the second. */
   const hearStart = (question: Question) => {
     const [a] = notesOf(question)
-    playToneAt(a, audioNow() + 0.05, 1.6, 0.45)
+    playNotes([{ midi: a, at: 0 }])
     muteUntil.current = performance.now() + 1300
   }
 
@@ -217,7 +242,7 @@ export function IntervalsPage() {
     }
     if (ok) {
       window.clearTimeout(advanceTimer.current)
-      advanceTimer.current = window.setTimeout(() => next(r), 2600)
+      advanceTimer.current = window.setTimeout(() => next(r), 3000)
     }
   }
 
