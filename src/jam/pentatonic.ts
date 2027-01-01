@@ -160,6 +160,33 @@ export function matchedInOrder(wanted: number[], played: number[]): number {
   return i
 }
 
+/**
+ * Which of the wanted notes were played, in order, with wrong or extra notes in between
+ * forgiven (the longest common run of pitch classes). One flag per wanted note.
+ */
+export function matchedNotes(wanted: number[], played: number[]): boolean[] {
+  const w = wanted.map(mod12)
+  const p = played.map(mod12)
+  const L = Array.from({ length: w.length + 1 }, () => new Array<number>(p.length + 1).fill(0))
+  for (let i = w.length - 1; i >= 0; i--)
+    for (let j = p.length - 1; j >= 0; j--) L[i][j] = w[i] === p[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
+  const flags = w.map(() => false)
+  let i = 0
+  let j = 0
+  while (i < w.length && j < p.length) {
+    if (w[i] === p[j]) {
+      flags[i] = true
+      i++
+      j++
+    } else if (L[i + 1][j] >= L[i][j + 1]) i++
+    else j++
+  }
+  return flags
+}
+
+/** Speed trainer: five beats per minute faster, up to the goal. */
+export const climbTempo = (bpm: number, goal: number) => Math.min(Math.max(goal, bpm), bpm + 5)
+
 export type ChordKind = 'maj' | 'min' | '7'
 export const CHORD_TONES: Record<ChordKind, number[]> = { maj: [0, 4, 7], min: [0, 3, 7], '7': [0, 4, 7, 10] }
 
