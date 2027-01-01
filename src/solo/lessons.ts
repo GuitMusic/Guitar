@@ -614,6 +614,153 @@ export function makeLessons(tuning: number[]): Lesson[] {
       ],
     },
     {
+      id: 'blues-solos',
+      title: 'Blues solos',
+      sub: 'Four full solos that travel up the neck',
+      mode: 'minor',
+      tonic: A,
+      scenes: [
+        scene({
+          tag: 'Slow blues',
+          title: 'Slow blues, sweet and sour',
+          sub: 'Box 1, then up to Box 4 for the big moment',
+          how: [
+            'Slow blues is all about the long notes: give every held note a wide, slow vibrato.',
+            'Bars 1 and 3 start the same. Bar 9 jumps up the neck, the way a singer goes up for the high line.',
+            'Play it at 70% speed with the band before you try full speed.',
+          ],
+          shapes: ['1', '4'],
+          bpm: 56,
+          swing: true,
+          extra: [
+            { semis: 4, label: '3' },
+            { semis: 9, label: '6' },
+          ],
+          backing: [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map((offset) => ({ offset, kind: '7' as const })),
+          phrase:
+            '@8 r 1:5^ @q 1:8B~ @8 1:5 2:8 @q 2:5~ | @h 4:7~ r | @8 r 1:5^ @q 1:8B~ @8 1:5 2:8 2:5 3:7 | @dq 3:6p~ @8 r @h r | @dq 2:8b~ @8 2:5 @q 3:7 3:5~ | @8 3:7 3:5p 4:7 r @h 4:4^~ | @8 r 2:5 2:8 2:5 @q 3:7 @8 3:5 3:6h | @h 4:7~ @q r @8 5:10 5:12h | @dq 2:15b~ @8 2:13 @q 3:14 @8 3:12 r | 1:12 @q 1:15R @8 1:12 2:15 2:13 @q 3:14 | @8 3:14 3:12p 4:14 4:12p @q 5:12~ @8 r 4:12 | 4:14 4:12p 5:15 5:12p @h 6:12~',
+          parts: [
+            { at: 0, text: 'A7: push the C up a little towards C#' },
+            { at: 8, text: 'The same start again…' },
+            { at: 12, text: '…landing on C#, the sweet major 3rd' },
+            { at: 16, text: 'D7: bend up to A, then the F#, D7’s own 3rd' },
+            { at: 24, text: 'A7: C hammered to C#, then climb up the neck' },
+            { at: 32, text: 'E7: up in Box 4, bend D up to E' },
+            { at: 36, text: 'D7: bend and let it down' },
+            { at: 40, text: 'Walk back down to E for the turnaround' },
+          ],
+          theory: {
+            title: 'Sweet and sour: mixing minor and major',
+            lines: [
+              'The five minor pentatonic notes are the “sour” side of the blues. The blues chords are major, so good players add two “sweet” notes too.',
+              'The 3 (C# in A): hammer the b3 (C) up to it, or bend the C a little sharp. That rub between C and C# is a blue note in its own right.',
+              'The 6 (F# in A): it is the 3rd of the D7 chord, so it sounds great in bars 5 and 6.',
+              'Those sweet notes come from A major pentatonic, which is the same box shape moved three frets down, starting at fret 2.',
+            ],
+          },
+        }),
+        scene({
+          tag: 'Shuffle',
+          title: 'Fast shuffle',
+          sub: 'Short riffs, repeated, in Box 5 and Box 1',
+          how: [
+            'At this speed, play small: a three-note idea, played again and again, drives harder than lots of notes.',
+            'Mute the string after each short note so the rests really are silent.',
+            'Bar 7 slides down into Box 5, the low shape under Box 1.',
+          ],
+          shapes: ['5', '1'],
+          bpm: 112,
+          swing: true,
+          extra: [
+            { semis: 4, label: '3' },
+            { semis: 9, label: '6' },
+          ],
+          backing: [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map((offset) => ({ offset, kind: '7' as const })),
+          phrase:
+            '@8 4:5 4:7h 3:5 r 4:5 4:7h 3:5 r | 4:5 4:7h 3:5 3:7 @q 3:5~ r | @8 4:5 4:7h 3:5 r 4:5 4:7h 3:5 r | 3:5 3:7h 2:5 2:8 @q 2:5 r | @8 3:7 3:7 @q 3:7R @8 3:5 4:7 r 4:5 | 4:4 4:5h 4:7 r 4:4 4:5h 4:7 r | 3:5 3:2/ 4:5 4:2 @q 5:5 @8 5:3 5:5h | @h 6:5~ r | @dq 2:5^~ @8 2:3 @q 3:5 3:2 | @8 3:2 3:5h 3:2p 4:4 @h 4:7^~ | @8 r 3:5 3:6h 3:7 @q 3:5 @8 4:7 r | 2:5 2:8 2:5 3:7 @h 2:5~',
+          parts: [
+            { at: 0, text: 'A riff of three notes…' },
+            { at: 4, text: '…played again with a new ending' },
+            { at: 16, text: 'D7: the D bent and released, then F# to G' },
+            { at: 24, text: 'Slide down into Box 5' },
+            { at: 32, text: 'E7: slide into E' },
+            { at: 40, text: 'C, C#, D: a chromatic walk up' },
+          ],
+          theory: {
+            title: 'Why repeating works',
+            lines: [
+              'Your ear loves patterns. Play an idea twice and it becomes a riff. Change its ending the third time and it tells a story.',
+              'Over a fast shuffle, rests make the groove: the band fills the gaps for you.',
+            ],
+          },
+        }),
+        scene({
+          tag: 'Minor blues',
+          title: 'Minor blues, up three boxes',
+          sub: 'Am, Dm and Em: darker, and the same idea one box higher',
+          how: [
+            'Bars 1 and 3 are the same rhythm, one box apart: a sequence. It pulls the listener up the neck with you.',
+            'The chords are minor here, so leave out the sweet C#: the minor pentatonic fits perfectly.',
+            'Play it straight, not swung, and let the bends cry.',
+          ],
+          shapes: ['1', '2', '3'],
+          bpm: 66,
+          backing: [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map((offset) => ({ offset, kind: 'min' as const })),
+          phrase:
+            '@q r 1:5 @q 1:8b~ @8 1:5 1:8 | 1:5 2:8 @dh 2:5~ | @q r 1:8 @q 1:10b~ @8 1:8 1:10 | 1:8 2:10 @dh 2:8~ | @8 r 2:10 @q 2:13R @8 2:10 1:10 @q 1:12~ | @8 1:12 1:10p 2:13 @dq 2:10p~ @q r | @8 r 3:9 @q 3:12b~ @8 3:9 4:12 @q 4:10 | @h 5:12~ r | @dq 1:12^~ @8 1:10 @q 2:13 2:10 | @8 2:10 2:13h 2:10p 3:12 @h 4:12~ | @8 r 4:10 4:12h 4:10p @h 5:12~ | @8 5:10 5:12h 5:10p 6:10 @h 6:12^~',
+          parts: [
+            { at: 0, text: 'Am: a bend in Box 1' },
+            { at: 8, text: 'The same idea in Box 2' },
+            { at: 16, text: 'Dm: Box 2 to 3, bend C up to D, Dm’s root' },
+            { at: 24, text: 'Am: Box 3, bend G up to A' },
+            { at: 32, text: 'Em: slide into E' },
+            { at: 40, text: 'Down to the low E for the turnaround' },
+          ],
+          theory: {
+            title: 'Minor blues',
+            lines: [
+              'Same 12 bars, but every chord is minor: Am, Dm and Em.',
+              'All five notes of A minor pentatonic fit every chord, so you can relax and focus on feel.',
+            ],
+          },
+        }),
+        scene({
+          tag: 'Whole neck',
+          title: 'Climb the whole neck',
+          sub: 'Box 5 to Box 4, one slide at a time, then back down',
+          how: [
+            'Every two bars, a slide on the G and B strings takes you into the next box.',
+            'The top notes of one box are the bottom notes of the next, so you are never lost.',
+            'Once it flows, play only bars 1 to 8 and make up your own slides.',
+          ],
+          shapes: ['5', '1', '2', '3', '4'],
+          bpm: 88,
+          swing: true,
+          extra: [{ semis: 4, label: '3' }],
+          backing: [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map((offset) => ({ offset, kind: '7' as const })),
+          phrase:
+            '@8 4:2 4:5h 3:2 3:5h @q 2:5~ @8 r 3:5 | 3:5 3:7/ 2:5 2:8/ @h 2:8~ | @8 r 1:5 1:8 1:5 @q 2:8b~ @8 2:5 3:7 | 3:7 3:9/ 2:8 2:10/ @h 1:10~ | @8 r 1:8 1:10 1:8 @q 2:10~ @8 2:8 3:9 | 3:9 3:12/ 2:10 2:13/ @h 1:12~ | @8 r 1:10 1:12 1:10 @q 2:13B~ @8 2:10 3:12 | 3:12 3:14/ 2:13 2:15/ @h 1:15~ | @dq 1:12^~ @8 1:15 @q 1:17b~ @8 1:15 1:12 | 2:15 2:13p 3:14 3:12p @h 2:15^~ | @8 2:13 2:10/ 3:12 3:9/ 4:10 4:7/ @q 5:7 | @8 5:7 5:5p 6:8 6:5p @h 5:7^~',
+          parts: [
+            { at: 0, text: 'Box 5, low on the neck' },
+            { at: 4, text: 'Slide up into Box 1' },
+            { at: 12, text: 'Slide up into Box 2' },
+            { at: 20, text: 'Slide up into Box 3' },
+            { at: 28, text: 'Slide up into Box 4' },
+            { at: 32, text: 'E7: at the top, bend A up to B' },
+            { at: 40, text: 'Slide all the way back down' },
+          ],
+          theory: {
+            title: 'How the five boxes join up',
+            lines: [
+              'The same five notes repeat all along the neck. The five boxes are just five windows onto them.',
+              'Each box starts where the last one ends: Box 5 (frets 2 to 5), Box 1 (5 to 8), Box 2 (7 to 10), Box 3 (9 to 13), Box 4 (12 to 15), then Box 5 again an octave up.',
+              'A slide is the easy way across: it keeps the note singing while your hand moves.',
+            ],
+          },
+        }),
+      ],
+    },
+    {
       id: 'five-shapes',
       title: 'All five shapes',
       sub: 'Major pentatonic across the whole neck',
