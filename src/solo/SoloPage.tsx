@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { audioNow, leadInto, pluckInto, playToneAt } from '../audio/pitch'
-import { playPass } from './play'
+import { passItems } from './play'
 import { sharedAudioContext } from '../audio/unlock'
 import { useFretboardView } from '../components/fretboardView'
 import { pitchClassName, STANDARD_TUNING } from '../music/notes'
@@ -99,34 +99,41 @@ export function SoloPage() {
     out.gain.value = 0.8
     out.connect(ctx.destination)
     const passLen = scene.length * spb
-    const t0 = ctx.currentTime + 0.25
-    const timers: number[] = []
+    const t0 = ctx.currentTime + 0.3
+    const opts = (start: number) => ({ scene, tuning, tonic, mode: lesson.mode, spb, start, backing: prefs.backing, drums: prefs.drums, tone: prefs.tone })
     let raf = 0
-    let pass = 0
     let lastIndex = -2
     let lastBeat = -2
-    const schedule = (k: number) => {
-      const ts = t0 + k * passLen
-      playPass(ctx, out, { scene, tuning, tonic, mode: lesson.mode, spb, start: ts, backing: prefs.backing, drums: prefs.drums, tone: prefs.tone })
-      timers.push(
-        window.setTimeout(() => {
-          if (loopRef.current) {
-            pass = k + 1
-            schedule(k + 1)
-          }
-        }, Math.max(0, (ts + passLen - 0.5 - ctx.currentTime) * 1000)),
-      )
-      timers.push(
-        window.setTimeout(() => {
-          if (pass === k && !loopRef.current) {
-            // go on to the next tip, like turning a page, and stop after the last one
-            if (sceneNo < lesson.scenes.length - 1) setPrefsState((o) => ({ ...o, scene: sceneNo + 1 }))
-            else setPlaying(false)
-          }
-        }, Math.max(0, (ts + passLen + 0.1 - ctx.currentTime) * 1000)),
-      )
+    // Sounds are scheduled a little ahead of the music, a few at a time, rather than a whole
+    // pass at once: building them all at once froze a phone for a second and made the sound
+    // stutter. The sounds for the pass ahead are built in spare moments.
+    let pass = 0
+    let queue = passItems(ctx, out, opts(t0))
+    let done = false
+    let warmAt = 0
+    const AHEAD = 0.6
+    const pump = () => {
+      const now = ctx.currentTime
+      while (queue.length && queue[0].t < now + AHEAD) queue.shift()!.run()
+      // build a few upcoming sounds early, within a small time budget
+      const until = performance.now() + 6
+      while (warmAt < queue.length && performance.now() < until) queue[warmAt++].warm?.()
+      const passEnd = t0 + (pass + 1) * passLen
+      if (!queue.length && !done) {
+        if (loopRef.current) {
+          pass++
+          queue = passItems(ctx, out, opts(t0 + pass * passLen))
+          warmAt = 0
+        } else if (now > passEnd + 0.1) {
+          done = true
+          // go on to the next tip, like turning a page, and stop after the last one
+          if (sceneNo < lesson.scenes.length - 1) setPrefsState((o) => ({ ...o, scene: sceneNo + 1 }))
+          else setPlaying(false)
+        }
+      }
     }
-    schedule(0)
+    pump()
+    const timer = window.setInterval(pump, 40)
     const tick = () => {
       const b = (ctx.currentTime - t0) / spb
       const inPass = b < 0 ? -1 : !loopRef.current && b >= scene.length ? scene.length - 1e-3 : b - Math.floor(b / scene.length) * scene.length
@@ -145,7 +152,7 @@ export function SoloPage() {
     raf = requestAnimationFrame(tick)
     return () => {
       cancelAnimationFrame(raf)
-      timers.forEach((t) => window.clearTimeout(t))
+      window.clearInterval(timer)
       const now = ctx.currentTime
       out.gain.setValueAtTime(out.gain.value, now)
       out.gain.linearRampToValueAtTime(0, now + 0.06)

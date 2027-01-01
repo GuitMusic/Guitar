@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { audioNow, leadInto, listenForPitch, micErrorMessage, playToneAt } from '../audio/pitch'
+import { audioNow, leadInto, listenForPitch, micErrorMessage, playToneAt, warmPluck } from '../audio/pitch'
 import { sharedAudioContext } from '../audio/unlock'
 import { movesAt, plucksFor, type SoloEvent } from '../solo/lessons'
 import { Fretboard, type FretMark } from '../components/Fretboard'
@@ -184,6 +184,19 @@ export function JamPage() {
   // ---- Copy me: the band calls a lick for two bars, then you answer for two
   const lick = LICKS.find((l) => l.id === prefs.lick) ?? LICKS[0]
   const placed = lickNotes(box, lick)
+  // build the lick's sounds in spare moments, so playing it on the bar doesn't stutter
+  const lickKey = placed.map((n) => `${n.note.midi}:${n.at}:${n.beats}`).join(' ') + `|${prefs.bpm}|${shuffle}`
+  useEffect(() => {
+    const ctx = sharedAudioContext()
+    const todo = plucksFor(lickEvents(placed, shuffle), STANDARD_TUNING, 60 / prefs.bpm, true)
+    const id = window.setInterval(() => {
+      const p = todo.shift()
+      if (p) warmPluck(ctx, p.midi, p.dur, true)
+      else window.clearInterval(id)
+    }, 30)
+    return () => window.clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lickKey])
   const [phase, setPhase] = useState<'call' | 'you' | null>(null)
   const [lickAt, setLickAt] = useState(-1)
   const [copyResult, setCopyResult] = useState<{ names: string[]; flags: boolean[]; moved: string | null } | null>(null)

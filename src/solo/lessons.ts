@@ -244,10 +244,15 @@ export function plucksFor(events: SoloEvent[], tuning: number[], spb: number, hu
     const jitter = human && k > 0 ? wobble() * 0.007 : 0
     const t = e.at * spb + jitter
     const len = e.beats * spb
-    // let a note ring into the next one a little, like a real string
+    // let a note ring into the next one a little, like a real string, but stop it when the
+    // same string is played again (a string can only sound one note)
     const next = events[k + 1]
     const gap = next ? (next.at - e.at) * spb : len
-    const ring = Math.min(4, Math.max(len, gap) + 0.3)
+    let ring = Math.min(4, Math.max(len, gap) + 0.3)
+    if (e.notes.length === 1) {
+      const again = events.slice(k + 1).find((x) => x.legato !== 'slide' && x.notes.some((n) => n.string === e.notes[0].string))
+      if (again) ring = Math.min(ring, Math.max(0.08, (again.at - e.at) * spb + 0.03))
+    }
     if (e.legato === 'slide' && last && e.notes.length === 1) {
       const to = tuning[e.notes[0].string - 1] + e.notes[0].fret
       const time = Math.min(0.14, len * 0.6)
