@@ -188,14 +188,16 @@ export function SoloPage() {
   const dots = new Map<string, NeckDot>()
   const add = (n: SoloNote, role: NeckDot['role'], hue?: number) => {
     const k = `${n.string}:${n.fret}`
-    if (!dots.has(k)) dots.set(k, { ...n, label: labelOf(n), role: role === 'scale' && degreeOf(n) === '1' ? 'root' : role, hue })
+    if (!dots.has(k)) dots.set(k, { ...n, label: labelOf(n), role: role === 'scale' && degreeOf(n) === '1' ? 'root' : role, hue, sweet: role === 'extra' && degreeOf(n) !== 'b5' })
   }
   for (const sh of shown) for (const n of sh.notes) add(n, 'scale', sh.hue)
-  for (const x of scene.extra ?? [])
+  // extra notes (the blue note, the sweet 3 and 6) inside the shapes on show, and wherever the line plays them
+  const extraSemis = (scene.extra ?? []).map((x) => x.semis)
+  for (const sh of shown)
     for (let s = 1; s <= 6; s++)
-      for (let f = Math.max(1, lo - 1); f <= hi + 1; f++) if (mod12(tuning[s - 1] + f - tonic) === x.semis) add({ string: s, fret: f }, 'extra')
+      for (let f = Math.max(1, sh.from - 1); f <= sh.to + 1; f++) if (extraSemis.includes(mod12(tuning[s - 1] + f - tonic))) add({ string: s, fret: f }, 'extra')
   for (const c of scene.cards ?? []) for (const n of c.notes) add(n, 'chord')
-  for (const e of events) for (const n of e.notes) add(n, 'scale')
+  for (const e of events) for (const n of e.notes) add(n, extraSemis.includes(mod12(midiOf(n) - tonic)) ? 'extra' : 'scale')
 
   const now = index >= 0 ? events[index] : undefined
   const bar = beat >= 0 ? Math.floor(beat / 4) : now ? Math.floor(now.at / 4) : -1
@@ -222,7 +224,7 @@ export function SoloPage() {
             key={l.id}
             role="radio"
             aria-checked={l.id === lesson.id}
-            className={`solo-lesson hue-${[2, 4, 0][i % 3]}${l.id === lesson.id ? ' active' : ''}`}
+            className={`solo-lesson hue-${[2, 4, 3, 0][i % 4]}${l.id === lesson.id ? ' active' : ''}`}
             onClick={() => {
               setPlaying(false)
               setPrefs({ lesson: l.id, scene: 0 })

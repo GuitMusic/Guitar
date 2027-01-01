@@ -10157,3 +10157,10 @@ main h1:not(.display) {
 .jam-banner.you .jam-notes .miss {
   text-decoration: line-through;
 }
+.solo-lessons {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+.solo-dot.extra.sweet circle {
+  fill: #18a57a;
+  stroke: #9be8cb;
+}

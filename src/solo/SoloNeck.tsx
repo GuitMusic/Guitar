@@ -12,6 +12,8 @@ const INLAYS = [3, 5, 7, 9, 15, 17]
 export interface NeckDot extends SoloNote {
   label: string
   role: 'root' | 'scale' | 'extra' | 'chord'
+  /** An extra note that sweetens the sound (the 3 or 6), not the blue note. */
+  sweet?: boolean
   /** Shape colour, 0 to 4. */
   hue?: number
 }
@@ -209,7 +211,7 @@ export function SoloNeck({ frets, shapes, dots, events, index, rings = [], home,
             return (
               <g
                 key={k}
-                className={`solo-dot ${d.role}${d.hue !== undefined ? ` hue-${d.hue}` : ''}${age ? ` was-${age}` : ''}${ringSet.has(k) ? ' ringed' : ''}`}
+                className={`solo-dot ${d.role}${d.sweet ? ' sweet' : ''}${d.hue !== undefined ? ` hue-${d.hue}` : ''}${age ? ` was-${age}` : ''}${ringSet.has(k) ? ' ringed' : ''}`}
                 onClick={onTap ? () => onTap(d) : undefined}
               >
                 <circle cx={p.x} cy={p.y} r={R} />
