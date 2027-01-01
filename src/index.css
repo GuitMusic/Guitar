@@ -9886,3 +9886,240 @@ main h1:not(.display) {
 .solo-theory li + li {
   margin-top: 4px;
 }
+
+/* Rock songs: chords + a picking pattern */
+.covers-page .ch-prog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.covers-page .ch-prog-head button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.cv-picker {
+  list-style: none;
+  margin: 0;
+  padding: 2px 2px 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 112px;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.cv-picker li {
+  scroll-snap-align: start;
+}
+.cv-picker button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 6px 8px;
+  text-align: left;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.cv-picker button.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.cv-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.cv-art .cover,
+.cv-head-art .cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cv-picker strong {
+  font-size: 0.85rem;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cv-picker small {
+  font-size: 0.75rem;
+  color: var(--text-2);
+}
+.cv-head {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.cv-head-art {
+  flex: none;
+  width: 150px;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.cv-head-text {
+  min-width: 0;
+}
+.cv-head-text h2 {
+  margin: 2px 0 8px;
+  font-size: 1.7rem;
+}
+.cv-head-text p {
+  margin: 8px 0;
+}
+.cv-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cv-fact {
+  font-size: 0.8rem;
+  font-weight: 650;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.cv-links {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cv-links a {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.cv-links a:hover {
+  border-color: var(--text-2);
+}
+.cv-title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.cv-controls {
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.cv-controls .primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cv-click {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.cv-tips {
+  margin: 8px 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.cv-tab {
+  max-width: 560px;
+  margin: 0 0 8px;
+  padding: 10px 10px 8px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.cv-tab-chord {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+.cv-tab-grid {
+  display: grid;
+  align-items: center;
+  row-gap: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cv-tab-lbl {
+  font-size: 0.75rem;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.cv-tab-count,
+.cv-tab-finger {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-2);
+  padding: 2px 0;
+  border-radius: 6px;
+}
+.cv-tab-finger {
+  font-style: italic;
+  font-weight: 700;
+  color: var(--accent);
+}
+.cv-tab-cell {
+  position: relative;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cv-tab-cell::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid color-mix(in srgb, var(--text-2) 45%, transparent);
+}
+.cv-tab-cell b {
+  position: relative;
+  min-width: 20px;
+  padding: 0 3px;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 18px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+.cv-tab-cell.now b {
+  color: #fff;
+  background: var(--accent);
+}
+.cv-tab-count.now,
+.cv-tab-finger.now {
+  color: #fff;
+  background: var(--accent);
+}
+@media (max-width: 520px) {
+  .cv-head {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .cv-head-art {
+    width: 100%;
+    aspect-ratio: 2.4;
+  }
+  .cv-head-text h2 {
+    font-size: 1.45rem;
+  }
+  .cv-picker {
+    grid-auto-columns: 96px;
+  }
+}

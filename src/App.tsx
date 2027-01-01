@@ -20,6 +20,7 @@ const Practice = lazy(() => loadPractice().then((m) => ({ default: m.Practice })
 const NoteQuiz = lazy(() => import('./quiz/NoteQuiz').then((m) => ({ default: m.NoteQuiz })))
 const JamPage = lazy(() => import('./jam/JamPage').then((m) => ({ default: m.JamPage })))
 const SoloPage = lazy(() => import('./solo/SoloPage').then((m) => ({ default: m.SoloPage })))
+const CoversPage = lazy(() => import('./covers/CoversPage').then((m) => ({ default: m.CoversPage })))
 const ChordsPage = lazy(() => import('./chords/ChordsPage').then((m) => ({ default: m.ChordsPage })))
 const TheoryPage = lazy(() => import('./theory/TheoryPage').then((m) => ({ default: m.TheoryPage })))
 const IntervalsPage = lazy(() => import('./ear/IntervalsPage').then((m) => ({ default: m.IntervalsPage })))
@@ -27,9 +28,9 @@ const TuningsPage = lazy(() => import('./tunings/TuningsPage').then((m) => ({ de
 const ToolsPage = lazy(() => import('./tools/ToolsPage').then((m) => ({ default: m.ToolsPage })))
 const Progress = lazy(() => import('./progress/Progress').then((m) => ({ default: m.Progress })))
 
-type Page = 'library' | 'practice' | 'tunings' | 'quiz' | 'chords' | 'theory' | 'ears' | 'jam' | 'solo' | 'progress' | 'tools'
+type Page = 'library' | 'practice' | 'covers' | 'tunings' | 'quiz' | 'chords' | 'theory' | 'ears' | 'jam' | 'solo' | 'progress' | 'tools'
 
-const PAGES: Page[] = ['library', 'practice', 'tunings', 'quiz', 'chords', 'theory', 'ears', 'jam', 'solo', 'progress', 'tools']
+const PAGES: Page[] = ['library', 'practice', 'covers', 'tunings', 'quiz', 'chords', 'theory', 'ears', 'jam', 'solo', 'progress', 'tools']
 
 // Note finder, Chords, Theory, Intervals, Jam, Solo and Tunings share one Learn tab, which reopens the one used last
 type LearnPage = 'quiz' | 'chords' | 'theory' | 'ears' | 'jam' | 'solo' | 'tunings'
@@ -126,7 +127,7 @@ export default function App() {
     // Fetch the other pages once Home is up, so they open instantly and work offline
     const preload = () => {
       void loadPractice().catch(() => {})
-      for (const load of [() => import('./quiz/NoteQuiz'), () => import('./chords/ChordsPage'), () => import('./theory/TheoryPage'), () => import('./ear/IntervalsPage'), () => import('./jam/JamPage'), () => import('./solo/SoloPage'), () => import('./tunings/TuningsPage'), () => import('./tools/ToolsPage'), () => import('./progress/Progress')])
+      for (const load of [() => import('./quiz/NoteQuiz'), () => import('./chords/ChordsPage'), () => import('./covers/CoversPage'), () => import('./theory/TheoryPage'), () => import('./ear/IntervalsPage'), () => import('./jam/JamPage'), () => import('./solo/SoloPage'), () => import('./tunings/TuningsPage'), () => import('./tools/ToolsPage'), () => import('./progress/Progress')])
         void load().catch(() => {})
     }
     const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }
@@ -181,7 +182,7 @@ export default function App() {
           </span>
         </div>
         <nav className="main-nav" aria-label="Pages">
-          {navButton(page === 'library', 'home', 'Home', () => setPage('library'))}
+          {navButton(page === 'library' || page === 'covers', 'home', 'Home', () => setPage('library'))}
           {navButton(page === 'practice', 'guitar', 'Practice', openPractice)}
           {navButton(isLearn(page), 'fretboard', 'Learn', () => setPage(isLearn(page) ? page : lastLearn()))}
           {navButton(page === 'tools', 'metronome', 'Tools', () => setPage('tools'))}
@@ -287,6 +288,7 @@ export default function App() {
             />
           )}
           {page === 'quiz' && <NoteQuiz />}
+          {page === 'covers' && <CoversPage />}
           {page === 'chords' && <ChordsPage onGo={setPage} />}
           {page === 'theory' && <TheoryPage onChordShape={() => setPage('chords')} />}
           {page === 'ears' && <IntervalsPage />}

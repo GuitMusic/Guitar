@@ -10,10 +10,11 @@ import { localDate, minutesByDay, needsRevisit, streak, summarize, type SongProg
 import { activeDays } from '../progress/activity'
 import { COLLECTIONS, collectionOf, groupTunes, type Collection, type Tune } from '../library/collections'
 import { coverHue, SongCover } from './SongCover'
+import { COVERS, setCoverOpen } from '../covers/covers'
 
 export { SongCover }
 
-export type ShortcutPage = 'tunings' | 'quiz' | 'theory' | 'ears' | 'jam' | 'solo' | 'chords' | 'tools' | 'progress'
+export type ShortcutPage = 'covers' | 'tunings' | 'quiz' | 'theory' | 'ears' | 'jam' | 'solo' | 'chords' | 'tools' | 'progress'
 
 interface Props {
   onOpen: (song: OpenSong) => void
@@ -484,6 +485,38 @@ export function Library({ onOpen, onGo }: Props) {
       >
         {forYou.map(tile)}
       </Shelf>
+
+      <section className="shelf">
+        <div className="shelf-head">
+          <h2>Rock songs</h2>
+          <span className="shelf-note">Chords and a picking pattern, to play along with the record</span>
+          <button className="link shelf-all" onClick={() => onGo('covers')}>
+            See all {COVERS.length}
+          </button>
+        </div>
+        <ul className="tiles shelf-row">
+          {COVERS.map((c) => (
+            <li key={c.id} className="tile">
+              <button
+                className="tile-main"
+                onClick={() => {
+                  setCoverOpen(c.id)
+                  onGo('covers')
+                }}
+              >
+                <div className="tile-art">
+                  <SongCover song={{ id: `cover-${c.id}`, title: c.title, format: 'tex', data: '', builtIn: false }} square />
+                  <span className="tile-play" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+                  </span>
+                </div>
+                <strong className="tile-title">{c.title}</strong>
+                <span className="tile-sub">{c.artist}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {COLLECTIONS.map((c) => {
         const tunes = builtInTunes.filter((t) => collectionOf(t.main) === c.id)
