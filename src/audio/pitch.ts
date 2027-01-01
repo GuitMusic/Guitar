@@ -209,9 +209,32 @@ export function playToneAt(midi: number, t: number, seconds = 1.6, volume = 0.5)
   pluckInto(ctx, ctx.destination, midi, t, seconds, volume)
 }
 
+/**
+ * Buffer lengths come in a few sizes, so each pitch is synthesised once or twice instead of
+ * for every note length (making a buffer is slow on a phone, and doing it for every note made
+ * the sound stutter). A note shorter than its buffer is faded out at its own length.
+ */
+const LENGTHS = [0.8, 1.6, 3.2, 4.8]
+const bucket = (seconds: number) => LENGTHS.find((l) => l >= seconds - 1e-6) ?? Math.ceil(seconds)
+
+/** Builds a note's sound ahead of time, so scheduling it later is quick. */
+export function warmPluck(ctx: BaseAudioContext, midi: number, seconds: number, lead = false): void {
+  pluck(ctx, midi, bucket(lead ? Math.min(4, seconds) : seconds), lead)
+}
+
+/** Fades a note out at its own end when its buffer rings on longer. */
+function endAt(g: GainNode, src: AudioBufferSourceNode, t: number, seconds: number, length: number, level: number) {
+  if (length <= seconds + 0.02) return
+  const end = t + seconds
+  g.gain.setValueAtTime(level, Math.max(t, end - 0.08))
+  g.gain.linearRampToValueAtTime(0.0001, end)
+  src.stop(end + 0.02)
+}
+
 /** Schedules one plucked note into any audio context (also used to render samples offline). */
 export function pluckInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, t: number, seconds = 1.6, volume = 0.5, moves?: PitchMoves): void {
-  const { buffer, rate } = pluck(ctx, midi, Math.round(seconds * 10) / 10)
+  const length = bucket(seconds)
+  const { buffer, rate } = pluck(ctx, midi, length)
   const src = ctx.createBufferSource()
   src.buffer = buffer
   src.playbackRate.value = rate
@@ -232,6 +255,7 @@ export function pluckInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, 
   g.gain.value = volume * 0.95
   src.connect(tone).connect(body).connect(g).connect(dest)
   src.start(t)
+  endAt(g, src, t, seconds, length, volume * 0.95)
   src.onended = () => g.disconnect()
 }
 
@@ -282,7 +306,8 @@ function echoInto(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
  * moves (slides, bends, vibrato) as pluckInto.
  */
 export function leadInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, t: number, seconds = 1.6, volume = 0.5, moves?: PitchMoves): void {
-  const { buffer, rate } = pluck(ctx, midi, Math.round(Math.min(4, seconds) * 10) / 10, true)
+  seconds = Math.min(4, seconds)
+  const { buffer, rate } = pluck(ctx, midi, bucket(seconds), true)
   const src = ctx.createBufferSource()
   src.buffer = buffer
   src.playbackRate.value = rate
@@ -292,7 +317,8 @@ export function leadInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, t
   pre.gain.value = 0.9 + volume * 1.6
   const shaper = ctx.createWaveShaper()
   shaper.curve = drive()
-  shaper.oversample = '2x'
+  // no oversampling: it doubles the work per note, too much for a phone
+  shaper.oversample = 'none'
   const tone = ctx.createBiquadFilter()
   tone.type = 'lowpass'
   tone.frequency.value = Math.min(5200, Math.max(2400, f0 * 9))
