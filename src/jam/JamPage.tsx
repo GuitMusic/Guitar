@@ -13,12 +13,13 @@ import { spotsOf } from '../theory/theory'
 import { swingAt, useBand } from './band'
 import {
   chordName,
+  climbTempo,
   chordPcs,
   DEGREE_LABELS,
   GROOVES,
   LICKS,
   lickNotes,
-  matchedInOrder,
+  matchedNotes,
   NOTE_NAMES,
   pentBoxes,
   pentDegree,
@@ -43,9 +44,17 @@ interface Prefs {
   box: number
   lick: string
   done: number[]
+  /** Speed trainer: off, five faster every 8 bars, or five faster each time you nail a Copy me lick. */
+  climb: 'off' | 'bars' | 'nail'
+  /** The tempo the speed trainer stops at. */
+  goal: number
+  /** Copy me: hear the lick without seeing it, then see it in the last bar of your turn. */
+  earsOnly: boolean
+  /** Copy me: move on to the next lick once you have played one back note for note. */
+  autoNext: boolean
 }
 
-const DEFAULTS: Prefs = { step: 0, tonic: 9, mode: 'minor', groove: 'vamp', bpm: 80, drums: true, labels: 'fingers', box: 0, lick: 'home', done: [] }
+const DEFAULTS: Prefs = { step: 0, tonic: 9, mode: 'minor', groove: 'vamp', bpm: 80, drums: true, labels: 'fingers', box: 0, lick: 'home', done: [], climb: 'off', goal: 110, earsOnly: false, autoNext: true }
 const PREFS_KEY = 'jam-prefs'
 
 function loadPrefs(): Prefs {
@@ -82,8 +91,9 @@ const TIPS: string[][] = [
   ],
   [
     'The band plays on. For two bars you hear a short phrase and see it on the neck, then you get two bars to play it back.',
-    'Copy it by ear and by eye. Turn on Listen to me and the app counts the notes you matched.',
-    'Once it feels easy, answer with your own phrase instead of copying.',
+    'Turn on Listen to me and the app marks each note you got right. Nail one note for note and the next lick comes up.',
+    'Ears only trains your ear: you hear the lick without seeing it, and the last bar of your turn shows you where it was.',
+    'Set Speed up to "When I nail a Copy me lick" and the band gets 5 BPM faster each time you get one right, up to your goal.',
   ],
   [
     'The same five notes repeat all the way up the neck, in five boxes. Each box shares notes with the next one.',
@@ -176,24 +186,47 @@ export function JamPage() {
   const placed = lickNotes(box, lick)
   const [phase, setPhase] = useState<'call' | 'you' | null>(null)
   const [lickAt, setLickAt] = useState(-1)
-  const [copyResult, setCopyResult] = useState<string | null>(null)
+  const [copyResult, setCopyResult] = useState<{ names: string[]; flags: boolean[]; moved: string | null } | null>(null)
+  const [reveal, setReveal] = useState(false)
   const answer = useRef<number[] | null>(null)
   const callTimers = useRef<number[]>([])
-  const copyLive = useRef({ step, placed, listen: false })
+  const copyLive = useRef({ step, box, lickId: lick.id, listen: false, prefs })
   const later = (fn: () => void, t: number) => callTimers.current.push(window.setTimeout(fn, Math.max(0, (t - audioNow()) * 1000)))
+
+  // ---- Speed trainer: the band gets a little faster as you go
+  const [tempo, setTempo] = useState(prefs.bpm)
+  const climbing = playing && prefs.climb !== 'off' && !(prefs.climb === 'nail' && step !== 3)
+  const bandBpm = climbing ? tempo : prefs.bpm
+  const speedUp = () => setTempo((t) => climbTempo(t, copyLive.current.prefs.goal))
+
   const onBar = (bar: number, start: number, spb: number) => {
-    const { step: s, placed: notes, listen: on } = copyLive.current
+    const { step: s, box: b, lickId, listen: on, prefs: pr } = copyLive.current
+    if (pr.climb === 'bars' && bar > 0 && bar % 8 === 0) later(speedUp, start)
     if (s !== 3) return
     const cycle = bar % 4
     if (cycle === 0) {
-      // the previous answer is over: score it, then play the lick
+      // the previous answer is over: score it, maybe move on, then play the lick
       const heard = answer.current
-      later(() => {
-        if (heard && on) {
-          const got = matchedInOrder(notes.map((n) => n.note.midi), heard)
-          setCopyResult(got === notes.length ? `All ${got} notes. Lovely!` : `${got} of ${notes.length} notes in order.`)
+      answer.current = null
+      let id = lickId
+      if (heard && on) {
+        const before = lickNotes(b, LICKS.find((l) => l.id === lickId) ?? LICKS[0])
+        const flags = matchedNotes(before.map((n) => n.note.midi), heard)
+        const nailed = flags.every(Boolean)
+        let moved: string | null = null
+        if (nailed && pr.climb === 'nail') later(speedUp, start)
+        if (nailed && pr.autoNext) {
+          const next = LICKS[(LICKS.findIndex((l) => l.id === lickId) + 1) % LICKS.length]
+          id = next.id
+          moved = next.name
+          copyLive.current.lickId = id
+          setPrefsState((old) => ({ ...old, lick: next.id }))
         }
-        answer.current = null
+        setCopyResult({ names: before.map((n) => NOTE_NAMES[n.note.midi % 12]), flags, moved })
+      }
+      const notes = lickNotes(b, LICKS.find((l) => l.id === id) ?? LICKS[0])
+      later(() => {
+        setReveal(false)
         setPhase('call')
       }, start)
       // played like a lead guitarist: bends, vibrato, hammer-ons, a singing tone
@@ -208,19 +241,22 @@ export function JamPage() {
         setPhase('you')
         answer.current = []
       }, start)
+    // ears only: the last bar of your turn shows the lick, so you can check and try once more
+    if (cycle === 3 && pr.earsOnly) later(() => setReveal(true), start)
   }
-  const pos = useBand({ tonic, groove, bpm: prefs.bpm, drums: prefs.drums, playing, onBar })
+  const pos = useBand({ tonic, groove, bpm: bandBpm, drums: prefs.drums, playing, onBar })
   useEffect(() => {
     if (playing) return
     callTimers.current.forEach((t) => window.clearTimeout(t))
     callTimers.current = []
     setPhase(null)
     setLickAt(-1)
+    setReveal(false)
     answer.current = null
   }, [playing])
   useEffect(() => {
     setCopyResult(null)
-  }, [prefs.lick, step])
+  }, [step])
   const chord = pos.bar >= 0 ? groove.bars[pos.bar % groove.bars.length] : null
   const chordTones = chord && playing ? chordPcs(tonic, chord) : []
 
@@ -265,7 +301,7 @@ export function JamPage() {
   const [score, setScore] = useState({ in: 0, all: 0 })
   const micOn = listen || follow?.mode === 'wait'
   useEffect(() => {
-    copyLive.current = { step, placed, listen }
+    copyLive.current = { step, box, lickId: lick.id, listen, prefs }
   })
   useEffect(() => {
     setScore({ in: 0, all: 0 })
@@ -317,8 +353,11 @@ export function JamPage() {
   const shown = step === 1 ? starterNotes(box) : box.notes
   const dots = shown.map((n) => dot(tuning, n.string, n.fret, { label: label(n), tone: tone(n) }))
   const marks: FretMark[] = [...heard]
-  const current = step === 0 && follow ? seq[follow.i] : step === 3 && lickAt >= 0 ? placed[lickAt]?.note : undefined
+  const current = step === 0 && follow ? seq[follow.i] : step === 3 && lickAt >= 0 && !prefs.earsOnly ? placed[lickAt]?.note : undefined
   if (current) marks.push({ key: `now-${current.string}:${current.fret}`, string: current.string, fret: current.fret, result: 'waiting' })
+  if (step === 3 && reveal)
+    for (const n of placed)
+      if (!marks.some((m) => m.string === n.note.string && m.fret === n.note.fret)) marks.push({ key: `lick-${n.note.string}:${n.note.fret}`, string: n.note.string, fret: n.note.fret, result: 'waiting' })
   const inBox = (s: { string: number; fret: number }) => box.notes.some((n) => n.string === s.string && n.fret === s.fret)
   const faint =
     step === 4
@@ -366,7 +405,10 @@ export function JamPage() {
 
   const bandBar = (
     <div className="jam-band">
-      <button className={`jam-play${playing ? ' on' : ''}`} onClick={() => setPlaying((p) => !p)} aria-label={playing ? 'Stop the band' : 'Start the band'}>
+      <button className={`jam-play${playing ? ' on' : ''}`} onClick={() => {
+          setTempo(prefs.bpm)
+          setPlaying((p) => !p)
+        }} aria-label={playing ? 'Stop the band' : 'Start the band'}>
         {playing ? (
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
@@ -411,12 +453,38 @@ export function JamPage() {
           </select>
         </label>
         <label className="field">
-          Tempo {prefs.bpm}
-          <input type="range" min={50} max={130} step={5} value={prefs.bpm} onChange={(e) => setPrefs({ bpm: Number(e.target.value) })} />
+          {climbing ? `Start ${prefs.bpm} · now ${tempo}` : `Tempo ${prefs.bpm}`}
+          <input
+            type="range"
+            min={50}
+            max={130}
+            step={5}
+            value={prefs.bpm}
+            onChange={(e) => {
+              setPrefs({ bpm: Number(e.target.value) })
+              setTempo(Number(e.target.value))
+            }}
+          />
         </label>
+        <label className="field">
+          Speed up
+          <select value={prefs.climb} onChange={(e) => setPrefs({ climb: e.target.value as Prefs['climb'] })}>
+            <option value="off">Off</option>
+            <option value="bars">A little every 8 bars</option>
+            <option value="nail">When I nail a Copy me lick</option>
+          </select>
+        </label>
+        {prefs.climb !== 'off' && (
+          <label className="field">
+            Up to {prefs.goal}
+            <input type="range" min={60} max={160} step={5} value={prefs.goal} onChange={(e) => setPrefs({ goal: Number(e.target.value) })} />
+          </label>
+        )}
         <label className="check">
           <input type="checkbox" checked={prefs.drums} onChange={(e) => setPrefs({ drums: e.target.checked })} /> Drums
         </label>
+        {climbing && tempo >= prefs.goal && <span className="jam-score">Goal tempo reached!</span>}
+        {prefs.climb === 'nail' && step !== 3 && <span className="hint">Speeds up in step 4, Copy me.</span>}
       </div>
     </div>
   )
@@ -491,21 +559,57 @@ export function JamPage() {
           <>
             <div className="row chord-chips">
               {LICKS.map((l) => (
-                <button key={l.id} className={l.id === lick.id ? 'chip active' : 'chip'} onClick={() => setPrefs({ lick: l.id })}>
+                <button key={l.id} className={l.id === lick.id ? 'chip active' : 'chip'} onClick={() => {
+                    setPrefs({ lick: l.id })
+                    setCopyResult(null)
+                  }}>
                   {l.name}
                 </button>
               ))}
             </div>
+            <div className="row jam-copy-opts">
+              <div className="segmented" role="radiogroup" aria-label="How you get the lick">
+                <button role="radio" aria-checked={!prefs.earsOnly} className={prefs.earsOnly ? '' : 'active'} onClick={() => setPrefs({ earsOnly: false })}>
+                  Ears and eyes
+                </button>
+                <button role="radio" aria-checked={prefs.earsOnly} className={prefs.earsOnly ? 'active' : ''} onClick={() => setPrefs({ earsOnly: true })}>
+                  Ears only
+                </button>
+              </div>
+              <label className="check">
+                <input type="checkbox" checked={prefs.autoNext} onChange={(e) => setPrefs({ autoNext: e.target.checked })} /> Next lick when I nail it
+              </label>
+            </div>
             <p className={`jam-banner${phase === 'you' ? ' you' : ''}`}>
               {!playing
-                ? 'Start the band: after the count-in, listen for two bars, then play it back for two.'
+                ? prefs.earsOnly
+                  ? 'Start the band: listen for two bars without looking, then play it back. The last bar shows you the lick.'
+                  : 'Start the band: after the count-in, listen for two bars, then play it back for two.'
                 : phase === 'call'
-                  ? 'Listen and watch…'
+                  ? prefs.earsOnly
+                    ? 'Listen closely…'
+                    : 'Listen and watch…'
                   : phase === 'you'
-                    ? 'Your turn: play it back!'
+                    ? reveal
+                      ? 'Here it is on the neck: play it once more!'
+                      : 'Your turn: play it back!'
                     : 'Get ready…'}
-              {copyResult && <span className="jam-result">Last time: {copyResult}</span>}
+              {copyResult && (
+                <span className="jam-result">
+                  Last time:{' '}
+                  {copyResult.flags.every(Boolean) ? 'every note, lovely! ' : `${copyResult.flags.filter(Boolean).length} of ${copyResult.flags.length} notes. `}
+                  <span className="jam-notes">
+                    {copyResult.names.map((n, i) => (
+                      <span key={i} className={copyResult.flags[i] ? 'hit' : 'miss'}>
+                        {n}
+                      </span>
+                    ))}
+                  </span>
+                  {copyResult.moved && ` Next up: ${copyResult.moved}.`}
+                </span>
+              )}
             </p>
+            {!listen && (prefs.autoNext || prefs.climb === 'nail') && <p className="hint">Turn on Listen to me below, so the app can hear when you nail a lick.</p>}
           </>
         )}
 
