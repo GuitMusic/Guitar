@@ -105,32 +105,52 @@ export function upAndDown(box: PentBox): BoxNote[] {
 export interface Lick {
   id: string
   name: string
-  /** Steps along the box from a root in its middle (0 = that root), each with its length in beats. */
-  notes: { step: number; beats: number }[]
+  /**
+   * Steps along the box from a root in its middle (0 = that root), each with its length in
+   * beats; a step of null is a rest. `tech`: b bend up to the next note of the box, R bend
+   * and let it back down, ~ vibrato, h hammer-on, p pull-off, ^ slide in from below.
+   */
+  notes: { step: number | null; beats: number; tech?: string }[]
 }
 
-/** Short phrases to copy, two bars long at most. */
+const L = (step: number | null, beats: number, tech?: string) => ({ step, beats, tech })
+
+/** Short phrases to copy, two bars long at most, played the way a guitarist would: with bends, vibrato and space. */
 export const LICKS: Lick[] = [
-  { id: 'home', name: 'Three steps home', notes: [{ step: 2, beats: 1 }, { step: 1, beats: 1 }, { step: 0, beats: 2 }] },
-  { id: 'there-back', name: 'There and back', notes: [{ step: 0, beats: 1 }, { step: 1, beats: 1 }, { step: 2, beats: 1 }, { step: 1, beats: 1 }, { step: 0, beats: 4 }] },
-  { id: 'bounce', name: 'Bounce', notes: [{ step: 0, beats: 0.5 }, { step: 0, beats: 0.5 }, { step: 2, beats: 1 }, { step: 0, beats: 0.5 }, { step: 0, beats: 0.5 }, { step: -1, beats: 1 }, { step: 0, beats: 4 }] },
-  { id: 'question', name: 'Question', notes: [{ step: 0, beats: 1 }, { step: 1, beats: 1 }, { step: 2, beats: 2 }, { step: 3, beats: 4 }] },
-  { id: 'answer', name: 'Answer', notes: [{ step: 3, beats: 1 }, { step: 2, beats: 1 }, { step: 1, beats: 2 }, { step: 0, beats: 4 }] },
-  { id: 'fall', name: 'Falling', notes: [{ step: 3, beats: 1 }, { step: 2, beats: 0.5 }, { step: 1, beats: 0.5 }, { step: 0, beats: 1 }, { step: -1, beats: 1 }, { step: 0, beats: 4 }] },
-  { id: 'growl', name: 'Low growl', notes: [{ step: -2, beats: 1 }, { step: -1, beats: 1 }, { step: 0, beats: 0.5 }, { step: -1, beats: 0.5 }, { step: -2, beats: 1 }, { step: 0, beats: 4 }] },
-  { id: 'climb', name: 'Climb to the top', notes: [{ step: 0, beats: 0.5 }, { step: 1, beats: 0.5 }, { step: 2, beats: 0.5 }, { step: 3, beats: 0.5 }, { step: 4, beats: 0.5 }, { step: 5, beats: 5.5 }] },
+  { id: 'home', name: 'Cry and come home', notes: [L(2, 1.5, 'b~'), L(1, 0.5), L(0, 2, '~')] },
+  { id: 'there-back', name: 'There and back', notes: [L(null, 0.5), L(0, 0.5), L(1, 0.5, 'h'), L(2, 1.5, '~'), L(1, 0.5), L(0, 0.5, 'p'), L(0, 4, '^~')] },
+  { id: 'bounce', name: 'Bounce', notes: [L(0, 0.5), L(0, 0.5), L(2, 1, 'R'), L(null, 0.5), L(0, 0.5), L(-1, 1), L(0, 4, '~')] },
+  { id: 'question', name: 'Question', notes: [L(null, 0.5), L(0, 0.5), L(1, 0.5), L(2, 0.5, '^'), L(3, 2, 'b~'), L(null, 4)] },
+  { id: 'answer', name: 'Answer', notes: [L(3, 1.5, 'R'), L(2, 0.5), L(1, 0.5), L(0, 1.5, '~'), L(null, 4)] },
+  { id: 'fall', name: 'Falling', notes: [L(4, 1.5, 'b~'), L(3, 0.5), L(2, 0.5), L(1, 0.5), L(0, 1), L(-1, 1), L(0, 3, '^~')] },
+  { id: 'growl', name: 'Low growl', notes: [L(-2, 0.5), L(-1, 0.5, 'h'), L(-2, 0.5, 'p'), L(null, 0.5), L(-2, 0.5), L(-1, 0.5, 'h'), L(-2, 1, 'p'), L(0, 4, '^~')] },
+  { id: 'climb', name: 'Climb to the top', notes: [L(0, 0.5), L(1, 0.5), L(2, 0.5), L(3, 0.5), L(4, 0.5), L(5, 1.5, 'b~'), L(4, 0.5), L(5, 3.5, '~')] },
 ]
 
-/** A lick placed in a box: the notes to play and when, in beats from its start. */
-export function lickNotes(box: PentBox, lick: Lick): { note: BoxNote; at: number; beats: number }[] {
+export interface PlacedNote {
+  note: BoxNote
+  at: number
+  beats: number
+  tech: string
+  /** For a bend: how far up, in semitones (to the next note of the box). */
+  bend: number
+}
+
+/** A lick placed in a box: the notes to play and when, in beats from its start (rests leave gaps). */
+export function lickNotes(box: PentBox, lick: Lick): PlacedNote[] {
   const r = middleRoot(box)
   let at = 0
-  return lick.notes.map((n) => {
-    const i = Math.max(0, Math.min(box.notes.length - 1, r + n.step))
-    const out = { note: box.notes[i], at, beats: n.beats }
+  const out: PlacedNote[] = []
+  for (const n of lick.notes) {
+    if (n.step !== null) {
+      const i = Math.max(0, Math.min(box.notes.length - 1, r + n.step))
+      const above = box.notes[i + 1]
+      const gap = above ? above.midi - box.notes[i].midi : 2
+      out.push({ note: box.notes[i], at, beats: n.beats, tech: n.tech ?? '', bend: gap >= 1 && gap <= 3 ? gap : 2 })
+    }
     at += n.beats
-    return out
-  })
+  }
+  return out
 }
 
 /** How many of the wanted pitch classes were played, in order (other notes in between are fine). */

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { audioNow, pluckInto, playToneAt, type PitchMoves } from '../audio/pitch'
+import { audioNow, leadInto, pluckInto, playToneAt } from '../audio/pitch'
+import { playPass } from './play'
 import { sharedAudioContext } from '../audio/unlock'
 import { useFretboardView } from '../components/fretboardView'
 import { pitchClassName, STANDARD_TUNING } from '../music/notes'
@@ -10,6 +11,7 @@ import {
   KEY_NAMES,
   makeLessons,
   mod12,
+  movesAt,
   plucksFor,
   shapesOnNeck,
   shiftFor,
@@ -30,8 +32,10 @@ interface Prefs {
   loop: boolean
   backing: boolean
   labels: 'degrees' | 'notes'
+  drums: boolean
+  tone: 'lead' | 'nylon'
 }
-const DEFAULTS: Prefs = { lesson: 'c-shape', scene: 0, keys: {}, speed: 0.8, loop: true, backing: true, labels: 'degrees' }
+const DEFAULTS: Prefs = { lesson: 'c-shape', scene: 0, keys: {}, speed: 0.8, loop: true, backing: true, labels: 'degrees', drums: true, tone: 'lead' }
 
 function loadPrefs(): Prefs {
   try {
@@ -40,13 +44,6 @@ function loadPrefs(): Prefs {
     return DEFAULTS
   }
 }
-
-const later = (m: PitchMoves | undefined, t: number): PitchMoves | undefined =>
-  m && {
-    slides: m.slides?.map((s) => ({ ...s, at: s.at + t })),
-    bends: m.bends?.map((s) => ({ ...s, at: s.at + t })),
-    vibrato: m.vibrato === undefined ? undefined : m.vibrato + t,
-  }
 
 /**
  * Soloing lessons: a phrase plays on a close-up of the neck, note by note, with the scale
@@ -66,6 +63,15 @@ export function SoloPage() {
     }
   }, [prefs])
   const view = useFretboardView()
+  // on a phone the lesson and tip rows scroll sideways: keep the open ones in view
+  const lessonRow = useRef<HTMLDivElement>(null)
+  const sceneRow = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    for (const row of [lessonRow.current, sceneRow.current]) {
+      const on = row?.querySelector<HTMLElement>('.active')
+      if (row && on && row.scrollWidth > row.clientWidth) row.scrollLeft += on.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - on.offsetWidth) / 2
+    }
+  }, [prefs.lesson, prefs.scene])
 
   const lesson = lessons.find((l) => l.id === prefs.lesson) ?? lessons[0]
   const sceneNo = Math.min(lesson.scenes.length - 1, Math.max(0, prefs.scene))
@@ -84,15 +90,14 @@ export function SoloPage() {
   const [beat, setBeat] = useState(-1)
   const loopRef = useRef(prefs.loop)
   loopRef.current = prefs.loop
-  const backingFor = (bar: number): { offset: number; kind: 'maj' | 'min' } =>
-    scene.cards ? scene.cards[bar % scene.cards.length] : { offset: 0, kind: lesson.mode === 'major' ? 'maj' : 'min' }
+  const voice = prefs.tone === 'lead' ? leadInto : pluckInto
 
   useEffect(() => {
     if (!playing) return
     const ctx = sharedAudioContext()
     const out = ctx.createGain()
+    out.gain.value = 0.8
     out.connect(ctx.destination)
-    const plucks = plucksFor(events, tuning, spb)
     const passLen = scene.length * spb
     const t0 = ctx.currentTime + 0.25
     const timers: number[] = []
@@ -102,19 +107,7 @@ export function SoloPage() {
     let lastBeat = -2
     const schedule = (k: number) => {
       const ts = t0 + k * passLen
-      for (const p of plucks) pluckInto(ctx, out, p.midi, ts + p.t, p.dur, p.vol, later(p.moves, ts))
-      if (prefs.backing) {
-        for (let bar = 0; bar < scene.length / 4; bar++) {
-          const ch = backingFor(bar)
-          const root = 40 + mod12(tonic + ch.offset - 4)
-          const tones = [root + 12, root + 12 + (ch.kind === 'maj' ? 4 : 3), root + 19]
-          for (const b of [0, 2]) {
-            const t = ts + (bar * 4 + b) * spb
-            if (b === 0) pluckInto(ctx, out, root, t, Math.min(3, 4 * spb), 0.22)
-            tones.forEach((m, i) => pluckInto(ctx, out, m, t + 0.012 * i, Math.min(3, 2 * spb), 0.09))
-          }
-        }
-      }
+      playPass(ctx, out, { scene, tuning, tonic, mode: lesson.mode, spb, start: ts, backing: prefs.backing, drums: prefs.drums, tone: prefs.tone })
       timers.push(
         window.setTimeout(() => {
           if (loopRef.current) {
@@ -159,7 +152,7 @@ export function SoloPage() {
       window.setTimeout(() => out.disconnect(), 120)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, scene, spb, prefs.backing, tonic])
+  }, [playing, scene, spb, prefs.backing, prefs.drums, prefs.tone, tonic])
 
   // a new tip starts from the top
   useEffect(() => {
@@ -171,7 +164,7 @@ export function SoloPage() {
     const e = events[i]
     if (!e) return
     const t = audioNow() + 0.02
-    plucksFor([{ ...e, at: 0, legato: undefined }], tuning, Math.max(0.5, spb)).forEach((p) => pluckInto(sharedAudioContext(), sharedAudioContext().destination, p.midi, t + p.t, p.dur, p.vol, later(p.moves, t)))
+    plucksFor([{ ...e, at: 0, legato: undefined }], tuning, Math.max(0.5, spb)).forEach((p) => voice(sharedAudioContext(), sharedAudioContext().destination, p.midi, t + p.t, p.dur, p.vol, movesAt(p.moves, t)))
   }
   const step = (d: number) => {
     setPlaying(false)
@@ -223,7 +216,7 @@ export function SoloPage() {
         <p className="hint">Watch a lead line move across the neck, then play it. Slow it down, loop it, or step through it note by note.</p>
       </div>
 
-      <div className="solo-lessons" role="radiogroup" aria-label="Lesson">
+      <div className="solo-lessons" role="radiogroup" aria-label="Lesson" ref={lessonRow}>
         {lessons.map((l, i) => (
           <button
             key={l.id}
@@ -245,7 +238,7 @@ export function SoloPage() {
       </div>
 
       <section className="theory-section solo-card">
-        <ol className="solo-scenes" aria-label="Tips">
+        <ol className="solo-scenes" aria-label="Tips" ref={sceneRow}>
           {lesson.scenes.map((s, i) => (
             <li key={s.title}>
               <button className={i === sceneNo ? 'active' : ''} aria-current={i === sceneNo ? 'step' : undefined} onClick={() => goScene(i)}>
@@ -335,8 +328,18 @@ export function SoloPage() {
             <input type="checkbox" checked={prefs.loop} onChange={(e) => setPrefs({ loop: e.target.checked })} /> Loop
           </label>
           <label className="check">
-            <input type="checkbox" checked={prefs.backing} onChange={(e) => setPrefs({ backing: e.target.checked })} /> Backing chords
+            <input type="checkbox" checked={prefs.backing} onChange={(e) => setPrefs({ backing: e.target.checked })} /> Bass and chords
           </label>
+          <label className="check">
+            <input type="checkbox" checked={prefs.drums} onChange={(e) => setPrefs({ drums: e.target.checked })} /> Drums
+          </label>
+          <div className="segmented" role="radiogroup" aria-label="Guitar sound">
+            {(['lead', 'nylon'] as const).map((t) => (
+              <button key={t} role="radio" aria-checked={prefs.tone === t} className={prefs.tone === t ? 'active' : ''} onClick={() => setPrefs({ tone: t })}>
+                {t === 'lead' ? 'Lead tone' : 'Nylon'}
+              </button>
+            ))}
+          </div>
           <div className="segmented" role="radiogroup" aria-label="Labels on the dots">
             {(['degrees', 'notes'] as const).map((l) => (
               <button key={l} role="radio" aria-checked={prefs.labels === l} className={prefs.labels === l ? 'active' : ''} onClick={() => setPrefs({ labels: l })}>
@@ -363,6 +366,16 @@ export function SoloPage() {
           </label>
         </div>
 
+        {scene.theory && (
+          <details className="solo-theory" open>
+            <summary>{scene.theory.title}</summary>
+            <ul>
+              {scene.theory.lines.map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ul>
+          </details>
+        )}
         <ul className="jam-tips">
           {scene.how.map((t) => (
             <li key={t}>{t}</li>

@@ -8,7 +8,8 @@
  *   `3:7`  string 3, fret 7 (string 1 is the highest, as in tab)
  *   `3:7+2:8+1:7`  notes played together
  *   after a note: h hammer-on, p pull-off, / slide (from the note before, same string),
- *   ~ vibrato, b bend a whole step, B bend a half step. `>` before a note: accent.
+ *   ~ vibrato, b bend a whole step, B bend a half step, R bend a whole step and let it back
+ *   down, ^ slide into the note from two frets below. `>` before a note: accent.
  *   `r` a rest, `|` a bar line (only for reading).
  */
 
@@ -36,14 +37,18 @@ export interface SoloEvent {
   beats: number
   legato?: Legato
   /** Semitones the string is bent up. */
-  bend?: 1 | 2
+  bend?: number
+  /** Let the bend back down before the next note. */
+  release?: boolean
+  /** Slide into the note from two frets below. */
+  grace?: boolean
   vibrato?: boolean
   accent?: boolean
   /** Notes per beat in this bit of the phrase: 1, 2 (8ths), 3 (triplets) or 4 (16ths). */
   perBeat: number
 }
 
-const LENGTHS: Record<string, number> = { w: 4, dh: 3, h: 2, dq: 1.5, q: 1, '8': 0.5, t: 1 / 3, '16': 0.25 }
+const LENGTHS: Record<string, number> = { w: 4, dh: 3, h: 2, dq: 1.5, q: 1, d8: 0.75, '8': 0.5, t: 1 / 3, '16': 0.25 }
 
 /** Reads a phrase written in the format above. */
 export function parsePhrase(text: string): SoloEvent[] {
@@ -62,7 +67,7 @@ export function parsePhrase(text: string): SoloEvent[] {
       at = Math.round((at + len) * 48) / 48
       continue
     }
-    const m = /^(>?)(\d:\d+(?:\+\d:\d+)*)([hp/~bB]*)$/.exec(tok)
+    const m = /^(>?)(\d:\d+(?:\+\d:\d+)*)([hp/~bBR^]*)$/.exec(tok)
     if (!m) throw new Error(`Can't read ${tok}`)
     const notes = m[2].split('+').map((n) => {
       const [s, f] = n.split(':').map(Number)
@@ -76,6 +81,8 @@ export function parsePhrase(text: string): SoloEvent[] {
     if (flags.includes('~')) ev.vibrato = true
     if (flags.includes('b')) ev.bend = 2
     if (flags.includes('B')) ev.bend = 1
+    if (flags.includes('R')) Object.assign(ev, { bend: 2, release: true })
+    if (flags.includes('^')) ev.grace = true
     if (m[1]) ev.accent = true
     out.push(ev)
     // keep triplets exact after three of them
@@ -88,9 +95,15 @@ export interface ChordCard {
   roman: string
   /** Semitones above the key's root, and the chord's kind, for its name and the backing. */
   offset: number
-  kind: 'maj' | 'min'
+  kind: ChordKind
   /** Strings 3, 2 and 1, low to high. */
   notes: SoloNote[]
+}
+
+export type ChordKind = 'maj' | 'min' | '7'
+export interface BackingChord {
+  offset: number
+  kind: ChordKind
 }
 
 export interface Scene {
@@ -116,6 +129,12 @@ export interface Scene {
   extra?: { semis: number; label: string }[]
   /** Captions that change during the phrase. */
   parts?: { at: number; text: string }[]
+  /** The band's chords, one per bar (else the cards, else the key's chord). */
+  backing?: BackingChord[]
+  /** Shuffle feel: off-beat 8ths come late, long-short, long-short. */
+  swing?: boolean
+  /** The theory behind the tip, in plain words. */
+  theory?: { title: string; lines: string[] }
 }
 
 export interface Lesson {
@@ -195,8 +214,8 @@ export function shiftScene(scene: Scene, d: number): Scene {
   }
 }
 
-export function chordLabel(tonic: number, c: { offset: number; kind: 'maj' | 'min' }) {
-  return KEY_NAMES[mod12(tonic + c.offset)] + (c.kind === 'min' ? 'm' : '')
+export function chordLabel(tonic: number, c: BackingChord) {
+  return KEY_NAMES[mod12(tonic + c.offset)] + (c.kind === 'min' ? 'm' : c.kind === '7' ? '7' : '')
 }
 
 // ---- Playing
@@ -211,36 +230,73 @@ export interface Pluck {
 }
 
 /**
- * The plucked notes for a phrase, `spb` seconds per beat. A slide or a held bend doesn't
- * pluck again: the note before it changes pitch. Hammer-ons and pull-offs are quieter.
+ * The plucked notes for a phrase, `spb` seconds per beat. A slide doesn't pluck again: the
+ * note before it changes pitch. Hammer-ons and pull-offs are quieter. With `human`, notes
+ * on the beat are a little stronger than the ones between, long notes lean in, and
+ * loudness and timing wobble a touch, the way a person plays.
  */
-export function plucksFor(events: SoloEvent[], tuning: number[], spb: number): Pluck[] {
+export function plucksFor(events: SoloEvent[], tuning: number[], spb: number, human = false): Pluck[] {
   const out: Pluck[] = []
   let last: Pluck | null = null
-  for (const e of events) {
-    const t = e.at * spb
+  let seed = 7
+  const wobble = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1
+  for (const [k, e] of events.entries()) {
+    const jitter = human && k > 0 ? wobble() * 0.007 : 0
+    const t = e.at * spb + jitter
     const len = e.beats * spb
-    const ring = Math.min(3, len + 0.25)
+    // let a note ring into the next one a little, like a real string
+    const next = events[k + 1]
+    const gap = next ? (next.at - e.at) * spb : len
+    const ring = Math.min(4, Math.max(len, gap) + 0.3)
     if (e.legato === 'slide' && last && e.notes.length === 1) {
       const to = tuning[e.notes[0].string - 1] + e.notes[0].fret
       const time = Math.min(0.14, len * 0.6)
       last.moves = { ...last.moves, slides: [...(last.moves?.slides ?? []), { at: t - time * 0.5, semis: to - last.midi, time }] }
       last.dur = Math.min(4, t + ring - last.t)
-      if (e.vibrato) last.moves.vibrato = t + Math.min(0.15, len / 3)
+      if (e.vibrato) last.moves.vibrato = t + Math.min(0.25, len / 3)
       continue
     }
-    const vol = e.legato === 'h' || e.legato === 'p' ? 0.32 : e.accent ? 0.62 : 0.46
+    let vol = e.legato === 'h' || e.legato === 'p' ? 0.32 : e.accent ? 0.62 : 0.46
+    if (human) {
+      const frac = e.at - Math.floor(e.at)
+      const onBar = Math.abs(e.at % 4) < 1e-6
+      vol *= frac < 1e-6 ? (onBar ? 1.12 : 1.04) : 0.86
+      if (e.beats >= 1) vol *= 1.08
+      if (e.bend) vol *= 1.1
+      vol *= 1 + wobble() * 0.06
+    }
     for (const [i, n] of e.notes.entries()) {
       const midi = tuning[n.string - 1] + n.fret
       const p: Pluck = { midi, t: t + i * 0.022, dur: ring, vol: e.notes.length > 1 ? vol * 0.75 : vol }
-      if (e.bend) p.moves = { bends: [{ at: p.t + Math.min(0.06, len / 4), semis: e.bend, time: Math.min(0.2, len / 2) }] }
-      if (e.vibrato) p.moves = { ...p.moves, vibrato: p.t + Math.min(e.bend ? 0.3 : 0.15, len / 2) }
+      const moves: PitchMoves = {}
+      if (e.grace) {
+        // start two frets low and slide up at once
+        p.midi = midi - 2
+        moves.slides = [{ at: p.t + 0.015, semis: 2, time: 0.07 }]
+      }
+      const base = e.grace ? 2 : 0
+      if (e.bend) {
+        const up = p.t + Math.min(0.05, len / 5)
+        const upTime = Math.min(0.22, len / 2.5)
+        moves.bends = [{ at: up, semis: base + e.bend, time: upTime }]
+        if (e.release) moves.bends.push({ at: p.t + len * 0.62, semis: base, time: Math.min(0.2, len / 3) })
+      }
+      if (e.vibrato) moves.vibrato = p.t + Math.min(e.bend ? 0.32 : 0.2, len / 2)
+      if (moves.slides || moves.bends || moves.vibrato !== undefined) p.moves = moves
       out.push(p)
       last = p
     }
   }
   return out
 }
+
+/** Pitch moves planned from time 0, moved to start at `t` on the audio clock. */
+export const movesAt = (m: PitchMoves | undefined, t: number): PitchMoves | undefined =>
+  m && {
+    slides: m.slides?.map((s) => ({ ...s, at: s.at + t })),
+    bends: m.bends?.map((s) => ({ ...s, at: s.at + t })),
+    vibrato: m.vibrato === undefined ? undefined : m.vibrato + t,
+  }
 
 /** Index of the event sounding at a beat, or -1 before the first. */
 export function eventAt(events: SoloEvent[], beat: number): number {
@@ -251,8 +307,16 @@ export function eventAt(events: SoloEvent[], beat: number): number {
 
 // ---- The lessons
 
+/** Where a beat position falls in a shuffle: an off-beat 8th comes two thirds of the way through the beat. */
+export function swung(at: number): number {
+  const whole = Math.floor(at + 1e-6)
+  const frac = at - whole
+  return whole + (Math.abs(frac - 0.5) < 1e-6 ? 2 / 3 : frac)
+}
+
 const scene = (s: Omit<Scene, 'events' | 'length'> & { phrase: string }): Scene => {
-  const events = parsePhrase(s.phrase)
+  let events = parsePhrase(s.phrase)
+  if (s.swing) events = events.map((e) => ({ ...e, at: swung(e.at), beats: swung(e.at + e.beats) - swung(e.at) }))
   const end = Math.max(...events.map((e) => e.at + e.beats))
   const { phrase: _, ...rest } = s
   return { ...rest, events, length: Math.ceil(end / 4 - 1e-6) * 4 }
@@ -390,6 +454,48 @@ export function makeLessons(tuning: number[]): Lesson[] {
             { at: 11, text: 'Into the D shape, and home to the root' },
           ],
         }),
+        scene({
+          tag: 'Solo',
+          title: 'Put it together',
+          sub: 'An 8-bar solo over G, Em, C and D',
+          how: [
+            'Play it with the band. Sing it first if you can: if you can sing it, it sounds like music.',
+            'Make every long note sing with vibrato, and let the rests really be silent.',
+            'Then keep bar 1 and make up your own bar 2.',
+          ],
+          shapes: ['C'],
+          bpm: 76,
+          extra: [{ semis: 3, label: 'b3' }],
+          backing: [
+            { offset: 0, kind: 'maj' },
+            { offset: 9, kind: 'min' },
+            { offset: 5, kind: 'maj' },
+            { offset: 7, kind: 'maj' },
+            { offset: 0, kind: 'maj' },
+            { offset: 9, kind: 'min' },
+            { offset: 7, kind: 'maj' },
+            { offset: 0, kind: 'maj' },
+          ],
+          phrase:
+            '@8 r 1:7^ @dq 1:10b~ @8 1:7 @q 2:8~ | @h r @8 2:10 2:8 3:9 2:8 | @q 3:9^~ @8 3:7 3:9h @q 2:8 @8 2:10 2:8p | 3:7 3:9h @q 3:7 @h 2:10~ | @8 r 1:7^ @dq 1:10b~ @8 1:7 @q 2:8~ | @h r @8 2:10 2:8 3:9 3:7 | @8 4:8 4:9h 4:7 r @q 5:10 4:7~ | @h 5:10~ r',
+          parts: [
+            { at: 0, text: 'Start after the beat, slide in, bend up and let it sing' },
+            { at: 4, text: 'Leave a gap, then answer with a short line' },
+            { at: 8, text: 'Slide into the E: it is a note of the C chord' },
+            { at: 16, text: 'Bar 1 again: repeating an idea is what makes it a tune' },
+            { at: 24, text: 'The blue note: b3 hammered up to the 3, then home' },
+          ],
+          theory: {
+            title: 'Why this sounds like a solo and not a scale',
+            lines: [
+              'Space: it starts after the beat and leaves gaps. A scale never stops.',
+              'Repetition: bar 5 is bar 1 again. Your ear hears a tune when an idea comes back.',
+              'Long notes on chord notes: each bar lands on a note of the chord playing, and holds it with vibrato.',
+              'Bends and slides: the pitch moves between notes, like a voice does.',
+              'A blue note: in a major key the blue note is the b3 (B flat in G), hammered up to the 3.',
+            ],
+          },
+        }),
       ],
     },
     {
@@ -418,12 +524,14 @@ export function makeLessons(tuning: number[]): Lesson[] {
             'The half bend at the end pushes the b3 just a little sharp: that bluesy whine.',
           ],
           shapes: ['1'],
-          bpm: 70,
-          phrase: '@q 2:8b 2:5 @8 3:7 3:5 @q 4:7 | @q 3:7b @8 3:5 3:7h @h 4:7~ | @8 1:5 1:8 @q 1:8B @8 2:8 2:5 @q 3:7 | @8 3:5 3:7h @dh 4:7~',
+          bpm: 72,
+          swing: true,
+          phrase: '@q 2:8b~ @8 r 2:5 @q 3:7 @8 3:5 4:7 | @h 4:7~ r | @8 r 3:5 @q 3:7R @8 3:5 4:7 @q 4:5 | @8 1:8B 1:5 2:8 2:5 @h 4:7~',
           parts: [
-            { at: 0, text: 'A whole-step bend on the B string' },
-            { at: 4, text: 'Another on the G string, then vibrato' },
-            { at: 8, text: 'A half bend: just a little push' },
+            { at: 0, text: 'Bend the G up to A, add vibrato, then walk down' },
+            { at: 4, text: 'Hold the root and let it ring: space' },
+            { at: 8, text: 'Bend up and let it back down (R)' },
+            { at: 12, text: 'A half bend on the b3, a little whine, then home' },
           ],
         }),
         scene({
@@ -436,13 +544,26 @@ export function makeLessons(tuning: number[]): Lesson[] {
             'Try hammering 4, b5, 5 in one go with fingers 1, 2 and 3.',
           ],
           shapes: ['1'],
-          bpm: 72,
+          bpm: 76,
+          swing: true,
           extra: [{ semis: 6, label: 'b5' }],
-          phrase: '@8 5:5 5:6h 5:7h 4:5 @q 4:7 @8 5:7 5:5 | @8 6:8 5:5 5:6 5:5p @h 6:5~ | @8 3:5 3:7 3:8h 3:7p @q 3:5 4:7 | @8 4:5 5:7 @dh 4:7~',
+          phrase: '@8 5:5 5:6h 5:7h 4:5 @q 4:7~ @8 r 5:7 | 5:5 5:6h 5:7h 4:5 @q 5:7 @8 5:5 6:8 | @h 6:5~ r | @8 3:5 3:7h 3:8h 3:7p 3:5 4:5 @q 4:7^~',
           parts: [
-            { at: 0, text: 'Hammer through the blue note on the A string' },
-            { at: 8, text: 'And on the G string' },
+            { at: 0, text: '4, b5, 5: hammer through the blue note' },
+            { at: 4, text: 'The same idea again, ending lower' },
+            { at: 8, text: 'Rest' },
+            { at: 12, text: 'The blue note on the G string, then slide home' },
           ],
+          theory: {
+            title: 'What is the blue note?',
+            lines: [
+              'Count the notes of A minor pentatonic up from the root: 1 (A), b3 (C), 4 (D), 5 (E), b7 (G).',
+              'The blue note is the b5, “flat five”: the fret between the 4 and the 5. In A it is E flat. It is the blue dot on the neck.',
+              'It is not the 7. The b7 (G) is already one of your five notes.',
+              'Five notes plus the b5 makes six: that is called the blues scale.',
+              'It sounds tense on its own, so use it on the way from 4 to 5 (or back), with a hammer-on or a slide. Don’t stop on it.',
+            ],
+          },
         }),
         scene({
           tag: 'Tip 3',
@@ -455,10 +576,39 @@ export function makeLessons(tuning: number[]): Lesson[] {
           ],
           shapes: ['1'],
           bpm: 76,
-          phrase: '@8 3:5 3:7h 2:5 2:8 @q 1:5 2:8 | @h 2:5~ r | @8 1:8 1:5p 2:8 2:5 @q 3:7 3:5 | @h 4:7~ r',
+          swing: true,
+          phrase: '@8 r 1:5 1:8 1:5 @dq 2:8b~ @8 r | 2:8 2:5 @q 3:7 @h 2:5~ | @8 r 1:5 1:8 1:5 @dq 2:8R @8 2:5 | 3:7 3:5 4:5 @dq 4:7^~ @q r',
           parts: [
             { at: 0, text: 'Question: ends on the 5' },
-            { at: 8, text: 'Answer: comes home to the 1' },
+            { at: 8, text: 'Answer: starts the same way, comes home to the 1' },
+          ],
+        }),
+        scene({
+          tag: 'Solo',
+          title: 'A 12-bar blues solo',
+          sub: 'Bends, the blue note and lots of space, over A7, D7 and E7',
+          how: [
+            'Listen for the chord changes: bar 5 moves to D7, bar 9 to E7.',
+            'Bars 1 and 3 say the same thing twice, then bar 4 answers. That is how the blues talks.',
+            'Slow it right down first. The feel (long-short shuffle) matters more than speed.',
+          ],
+          shapes: ['1'],
+          bpm: 84,
+          swing: true,
+          extra: [{ semis: 6, label: 'b5' }],
+          backing: [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7].map((offset) => ({ offset, kind: '7' as const })),
+          phrase:
+            '@8 r 3:7 @q 3:7R @8 3:5 4:7 @q 4:5 | @h 4:7~ r | @8 r 3:7 @q 3:7R @8 3:5 4:7 @q 5:7 | @8 5:5 5:6h 5:7h 4:5 @h 4:7~ | @dq 2:8b~ @8 2:5 @q 3:7 @8 3:5 r | 2:8 2:5 @q 3:7~ @h r | @8 r 1:5 1:8 1:5 @q 2:8 2:5 | @h 4:7~ @q r @8 3:5 3:7 | @dq 2:5^~ @8 2:8 @q 2:5 3:7 | @8 3:5 3:7h 3:8h 3:7p @q 3:5 4:7 | @h 4:7~ @8 r 1:8B @q 1:5 | @8 2:8 2:5 3:7 3:5 @h 2:5~',
+          parts: [
+            { at: 0, text: 'A7: a bend that comes back down' },
+            { at: 8, text: 'Say it again…' },
+            { at: 12, text: '…and answer through the blue note' },
+            { at: 16, text: 'D7: bend up to A, the 5 of D' },
+            { at: 24, text: 'Back to A7' },
+            { at: 32, text: 'E7: slide into E, the root of the chord' },
+            { at: 36, text: 'D7: the blue note on the G string' },
+            { at: 40, text: 'A7: a half bend on C, pushing it towards C#' },
+            { at: 44, text: 'E7: the turnaround, ends on E to start again' },
           ],
         }),
       ],

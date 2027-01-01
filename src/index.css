@@ -9867,3 +9867,22 @@ main h1:not(.display) {
     padding: 8px 9px;
   }
 }
+.solo-theory {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: color-mix(in srgb, #2f6fe0 12%, var(--surface));
+  border: 1px solid color-mix(in srgb, #2f6fe0 35%, transparent);
+}
+.solo-theory summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.solo-theory ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+.solo-theory li + li {
+  margin-top: 4px;
+}

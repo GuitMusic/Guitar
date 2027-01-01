@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { audioNow, listenForPitch, micErrorMessage, playToneAt } from '../audio/pitch'
+import { audioNow, leadInto, listenForPitch, micErrorMessage, playToneAt } from '../audio/pitch'
+import { sharedAudioContext } from '../audio/unlock'
+import { movesAt, plucksFor, type SoloEvent } from '../solo/lessons'
 import { Fretboard, type FretMark } from '../components/Fretboard'
 import { useFretboardView } from '../components/fretboardView'
 import { NeckScroll } from '../components/NeckScroll'
@@ -24,6 +26,7 @@ import {
   starterNotes,
   upAndDown,
   type BoxNote,
+  type PlacedNote,
   type PentMode,
 } from './pentatonic'
 
@@ -88,6 +91,23 @@ const TIPS: string[][] = [
     'The faint dots show the scale outside your box, so you can see where to go.',
   ],
 ]
+
+/** A placed lick as lead-guitar notes: legato only where it stays on one string. */
+function lickEvents(notes: PlacedNote[], shuffle: boolean): SoloEvent[] {
+  return notes.map((n, i) => {
+    const prev = notes[i - 1]?.note
+    const same = prev && prev.string === n.note.string
+    const at = swingAt(n.at, shuffle)
+    const e: SoloEvent = { notes: [{ string: n.note.string, fret: n.note.fret }], at, beats: swingAt(n.at + n.beats, shuffle) - at, perBeat: 2 }
+    if (n.tech.includes('h') && same && n.note.fret > prev.fret) e.legato = 'h'
+    if (n.tech.includes('p') && same && n.note.fret < prev.fret) e.legato = 'p'
+    if (n.tech.includes('b') || n.tech.includes('R')) e.bend = n.bend
+    if (n.tech.includes('R')) e.release = true
+    if (n.tech.includes('~')) e.vibrato = true
+    if (n.tech.includes('^') && n.note.fret >= 2) e.grace = true
+    return e
+  })
+}
 
 /** Each new note the mic hears, as a MIDI number. */
 function useMicNotes(on: boolean, onNote: (midi: number) => void, onError: (msg: string) => void) {
@@ -176,11 +196,11 @@ export function JamPage() {
         answer.current = null
         setPhase('call')
       }, start)
-      notes.forEach((n, i) => {
-        const t = start + swingAt(n.at, shuffle) * spb
-        playToneAt(n.note.midi, t, Math.min(2.5, n.beats * spb + 0.2), 0.55)
-        later(() => setLickAt(i), t)
-      })
+      // played like a lead guitarist: bends, vibrato, hammer-ons, a singing tone
+      const events = lickEvents(notes, shuffle)
+      const ctx = sharedAudioContext()
+      for (const p of plucksFor(events, STANDARD_TUNING, spb, true)) leadInto(ctx, ctx.destination, p.midi, start + p.t, p.dur, p.vol * 0.9, movesAt(p.moves, start))
+      events.forEach((e, i) => later(() => setLickAt(i), start + e.at * spb))
     }
     if (cycle === 2)
       later(() => {
