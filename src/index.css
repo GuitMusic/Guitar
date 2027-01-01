@@ -10122,6 +10122,7 @@ main h1:not(.display) {
   .cv-picker {
     grid-auto-columns: 96px;
   }
+}
 .jam-copy-opts {
   align-items: center;
   gap: 10px 16px;
