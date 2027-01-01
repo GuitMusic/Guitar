@@ -9886,3 +9886,37 @@ main h1:not(.display) {
 .solo-theory li + li {
   margin-top: 4px;
 }
+.jam-copy-opts {
+  align-items: center;
+  gap: 10px 16px;
+  margin: 8px 0 0;
+}
+.jam-notes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 4px;
+  vertical-align: middle;
+}
+.jam-notes span {
+  padding: 1px 7px;
+  border-radius: 7px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.jam-notes .hit {
+  background: rgba(61, 220, 132, 0.22);
+  color: #3ddc84;
+}
+.jam-notes .miss {
+  background: rgba(255, 90, 79, 0.2);
+  color: #ff7a70;
+}
+.jam-banner.you .jam-notes .hit,
+.jam-banner.you .jam-notes .miss {
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+}
+.jam-banner.you .jam-notes .miss {
+  text-decoration: line-through;
+}
