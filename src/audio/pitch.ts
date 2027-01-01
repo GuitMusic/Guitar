@@ -101,8 +101,8 @@ export function audioNow(): number {
  * comb of a string plucked near the sound hole, so it starts round and dark.
  */
 const plucks = new Map<string, { buffer: AudioBuffer; rate: number }>()
-function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
-  const key = `${ctx.sampleRate}:${midi}:${seconds}`
+function pluck(ctx: BaseAudioContext, midi: number, seconds: number, lead = false) {
+  const key = `${ctx.sampleRate}:${midi}:${seconds}:${lead ? 'l' : 'n'}`
   const hit = plucks.get(key)
   if (hit) return hit
   const sr = ctx.sampleRate
@@ -117,7 +117,7 @@ function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
   let ring = new Float32Array(n)
   for (let i = 0; i < n; i++) ring[i] = rand()
   // A soft fingertip: smooth the burst a few times (more for high notes, whose loop is short)
-  const passes = midi > 64 ? 2 : 3
+  const passes = lead ? 1 : midi > 64 ? 2 : 3
   for (let p = 0; p < passes; p++) {
     const next = new Float32Array(n)
     for (let i = 0; i < n; i++) next[i] = (ring[(i + n - 1) % n] + 2 * ring[i] + ring[(i + 1) % n]) / 4
@@ -132,7 +132,8 @@ function pluck(ctx: BaseAudioContext, midi: number, seconds: number) {
   for (let i = 0; i < n; i++) mean += ring[i] / n
   for (let i = 0; i < n; i++) ring[i] -= mean
   // Nylon rings a little shorter than steel, and higher notes shorter still
-  const loss = midi > 64 ? 0.993 : 0.996
+  // A lead note sings on much longer, like a string on an electric guitar
+  const loss = lead ? (midi > 64 ? 0.9985 : 0.999) : midi > 64 ? 0.993 : 0.996
   let peak = 0
   for (let i = 0; i < length; i++) {
     const k = i % n
@@ -192,11 +193,11 @@ function bendRate(p: AudioParam, rate: number, t: number, end: number, moves: Pi
     last = pt.semis
   }
   if (moves.vibrato !== undefined && moves.vibrato < end) {
-    // about 5.5 wobbles a second, a quarter of a semitone deep, growing in
+    // about 5.5 wobbles a second, up to nearly half a semitone, growing in
     const half = 1 / 11
     let k = 0
     for (let at = moves.vibrato; at < end; at += half, k++) {
-      const depth = Math.min(1, (at - moves.vibrato) / 0.4) * 0.25
+      const depth = Math.min(1, (at - moves.vibrato) / 0.35) * 0.42
       p.linearRampToValueAtTime(r(last + (k % 2 ? depth : -depth * 0.3)), at + half)
     }
   }
@@ -231,6 +232,85 @@ export function pluckInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, 
   g.gain.value = volume * 0.95
   src.connect(tone).connect(body).connect(g).connect(dest)
   src.start(t)
+  src.onended = () => g.disconnect()
+}
+
+/** The drive curve for the lead voice: soft clipping, so loud notes round off and sustain. */
+let driveCurve: Float32Array<ArrayBuffer> | null = null
+function drive(): Float32Array<ArrayBuffer> {
+  if (!driveCurve) {
+    const n = 1024
+    driveCurve = new Float32Array(n)
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1
+      driveCurve[i] = Math.tanh(2.2 * x) / Math.tanh(2.2)
+    }
+  }
+  return driveCurve
+}
+
+/** A little echo and room after the lead voice, one per output, so notes hang in the air. */
+const echoes = new WeakMap<AudioNode, AudioNode>()
+function echoInto(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
+  let input = echoes.get(dest)
+  if (!input) {
+    const inGain = ctx.createGain()
+    const dry = ctx.createGain()
+    dry.gain.value = 1
+    const delay = ctx.createDelay(1)
+    delay.delayTime.value = 0.29
+    const fb = ctx.createGain()
+    fb.gain.value = 0.27
+    const tone = ctx.createBiquadFilter()
+    tone.type = 'lowpass'
+    tone.frequency.value = 2400
+    const wet = ctx.createGain()
+    wet.gain.value = 0.2
+    inGain.connect(dry).connect(dest)
+    inGain.connect(delay)
+    delay.connect(tone).connect(fb).connect(delay)
+    tone.connect(wet).connect(dest)
+    echoes.set(dest, inGain)
+    input = inGain
+  }
+  return input
+}
+
+/**
+ * A singing lead-guitar note: the same plucked string, but brighter, with a long sustain,
+ * a soft overdrive and a short echo, the way a solo is usually played. Takes the same pitch
+ * moves (slides, bends, vibrato) as pluckInto.
+ */
+export function leadInto(ctx: BaseAudioContext, dest: AudioNode, midi: number, t: number, seconds = 1.6, volume = 0.5, moves?: PitchMoves): void {
+  const { buffer, rate } = pluck(ctx, midi, Math.round(Math.min(4, seconds) * 10) / 10, true)
+  const src = ctx.createBufferSource()
+  src.buffer = buffer
+  src.playbackRate.value = rate
+  if (moves) bendRate(src.playbackRate, rate, t, t + seconds, moves)
+  const f0 = midiToFrequency(midi)
+  const pre = ctx.createGain()
+  pre.gain.value = 0.9 + volume * 1.6
+  const shaper = ctx.createWaveShaper()
+  shaper.curve = drive()
+  shaper.oversample = '2x'
+  const tone = ctx.createBiquadFilter()
+  tone.type = 'lowpass'
+  tone.frequency.value = Math.min(5200, Math.max(2400, f0 * 9))
+  tone.Q.value = 0.9
+  const mid = ctx.createBiquadFilter()
+  mid.type = 'peaking'
+  mid.frequency.value = 900
+  mid.Q.value = 0.9
+  mid.gain.value = 4
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(volume * 0.5, t)
+  // let go at the end of the note rather than stopping dead
+  const end = t + seconds
+  g.gain.setValueAtTime(volume * 0.5, Math.max(t, end - 0.12))
+  g.gain.linearRampToValueAtTime(0.0001, end)
+  src.connect(pre).connect(shaper).connect(tone).connect(mid).connect(g).connect(echoInto(ctx, dest))
+  src.start(t)
+  src.stop(end + 0.02)
   src.onended = () => g.disconnect()
 }
 

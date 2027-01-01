@@ -21,12 +21,13 @@ function noise(ctx: BaseAudioContext): AudioBuffer {
   return b
 }
 
-type Drum = 'kick' | 'snare' | 'hat' | 'stick'
+export type Drum = 'kick' | 'snare' | 'hat' | 'stick'
 
-function drum(kind: Drum, t: number, volume = 1) {
-  const ctx = sharedAudioContext()
+/** One drum hit at a time on the audio clock, into `dest` (the speakers by default). */
+export function drum(kind: Drum, t: number, volume = 1, dest?: AudioNode) {
+  const ctx = dest?.context ?? sharedAudioContext()
   const g = ctx.createGain()
-  g.connect(ctx.destination)
+  g.connect(dest ?? ctx.destination)
   if (kind === 'kick') {
     const o = ctx.createOscillator()
     o.frequency.setValueAtTime(130, t)

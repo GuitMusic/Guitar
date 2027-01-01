@@ -32,7 +32,10 @@ describe('pentatonic boxes', () => {
   })
   it('every lick fits in every box', () => {
     for (const b of pentBoxes(STANDARD_TUNING, 9, 'minor'))
-      for (const l of LICKS) expect(lickNotes(b, l).length).toBe(l.notes.length)
+      for (const l of LICKS) {
+        expect(lickNotes(b, l).length).toBe(l.notes.filter((n) => n.step !== null).length)
+        expect(l.notes.reduce((a, n) => a + n.beats, 0)).toBeLessThanOrEqual(8)
+      }
   })
   it('matches notes in order', () => {
     expect(matchedInOrder([57, 60, 62], [45, 50, 60, 62])).toBe(3)

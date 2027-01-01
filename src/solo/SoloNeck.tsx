@@ -222,7 +222,8 @@ export function SoloNeck({ frets, shapes, dots, events, index, rings = [], home,
 
           {/* techniques */}
           {now && nowNote && prevNote && now.legato && prevNote.string === nowNote.string && <Legato from={pos(prevNote)} to={pos(nowNote)} kind={now.legato} key={`l${index}`} />}
-          {now?.bend && nowNote && <Bend at={pos(nowNote)} semis={now.bend} key={`b${index}`} />}
+          {now?.bend && nowNote && <Bend at={pos(nowNote)} semis={now.bend} release={now.release} key={`b${index}`} />}
+          {now?.grace && nowNote && <Grace from={pos({ ...nowNote, fret: Math.max(0.6, nowNote.fret - 1.6) })} to={pos(nowNote)} key={`g${index}`} />}
           {now?.vibrato && nowNote && <Vibrato at={pos(nowNote)} key={`v${index}`} />}
 
           {/* the note playing now */}
@@ -269,14 +270,23 @@ function Legato({ from, to, kind }: { from: P; to: P; kind: 'h' | 'p' | 'slide' 
   )
 }
 
-function Bend({ at, semis }: { at: P; semis: 1 | 2 }) {
+function Grace({ from, to }: { from: P; to: P }) {
+  return (
+    <g className="solo-tech">
+      <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="solo-slide" />
+    </g>
+  )
+}
+
+function Bend({ at, semis, release }: { at: P; semis: number; release?: boolean }) {
   const up = at.y - 44
   return (
     <g className="solo-tech solo-bend">
       <path d={`M${at.x + 10} ${at.y - 10} Q${at.x + 22} ${at.y - 24} ${at.x + 22} ${up + 8}`} className="solo-arc" />
       <path d={`M${at.x + 16} ${up + 14} L${at.x + 22} ${up + 4} L${at.x + 28} ${up + 14}`} className="solo-arc" />
       <text x={at.x + 22} y={up - 2}>
-        {semis === 2 ? 'full' : '½'}
+        {semis === 2 ? 'full' : semis === 1 ? '½' : semis === 3 ? '1½' : `${semis / 2}`}
+        {release ? ' ↓' : ''}
       </text>
     </g>
   )
